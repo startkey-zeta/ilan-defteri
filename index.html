@@ -70,6 +70,13 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .notlar .n:first-child{border-top:0}
 .linkler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:flex-start}
 .acl{position:relative;display:inline-block}
+.acl-btn{font-size:13px;color:var(--vurgu);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;cursor:pointer;font-family:inherit}
+.acl-btn.dolu{border-color:var(--vurgu);background:#eef5f1}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 10px}
+.modal[hidden]{display:none}
+.mkutu{background:#fff;border-radius:12px;padding:14px;width:min(640px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.mbas{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:var(--ana);font-size:16px}
+.katman .kbas{z-index:12}
 .acl>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--vurgu);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;user-select:none}
 .acl>summary::-webkit-details-marker{display:none}
 .acl[open]>summary{border-color:var(--vurgu)}
@@ -444,6 +451,7 @@ function ilanAc(id,yenile){
         <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
           ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
         </div></details>
+        <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>
         <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
           ${[...new Set(['Havuz',...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
           <div style="display:flex;gap:4px;margin-top:6px"><input type="text" id="etYeni" placeholder="Yeni kategori"><button class="kucuk ana" id="etEkle">Ekle</button></div>
@@ -460,11 +468,12 @@ function ilanAc(id,yenile){
       <button class="kucuk" id="sahipKaydet" style="margin-top:8px">Kişi bilgisini kaydet</button>
     </div>
 
-    <div class="blok"><h3>Danışman görüşmesi</h3>
+    <div class="modal" id="gorModal" hidden><div class="mkutu">
+      <div class="mbas"><b>Danışman görüşmesi</b><button type="button" class="kucuk" id="gorKapat">✕</button></div>
       ${g.guncelleyen?`<div class="alt" style="margin-bottom:4px">Son güncelleyen: ${esc(g.guncelleyen)} · ${esc(tarih(g.guncelleme))}</div>`:''}
       <form id="gor">${FORM.map(f=>formAlan(f,g)).join('')}
       <button class="btn" style="margin-top:12px;width:100%">Görüşmeyi kaydet</button></form>
-    </div>
+    </div></div>
 
     <div class="blok notlar"><h3>Notlar (${notlar.length})</h3>
       ${notlar.map(n=>`<div class="n"><b>${esc(n.yazan||'')}</b> <span class="alt">${esc(tarih(n.tarih))}${n.talep_id?' · '+esc(talepAd(n.talep_id)):''}${n.sonuc?' · '+esc(n.sonuc):''}</span><div>${esc(n.metin||'')}</div></div>`).join('')}
@@ -494,6 +503,9 @@ function ilanAc(id,yenile){
   $('#arama').onclick=e=>{const b=e.target.closest('button');if(b)islem('ilan_guncelle',{id,arama_durumu:b.dataset.arama},'Arama durumu: '+b.dataset.arama);};
   $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
   const etKaydet=async l=>{try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:l});await yukle();ciz();ilanAc(id,true);toast('Kaydedildi');}catch(er){alert('Kaydedilemedi: '+er.message);}};
+  $('#gorAc').onclick=()=>{$('#gorModal').hidden=false;document.querySelectorAll('details.acl[data-panel]').forEach(x=>x.open=false);};
+  $('#gorKapat').onclick=()=>{$('#gorModal').hidden=true;};
+  $('#gorModal').onclick=e=>{if(e.target.id==='gorModal')$('#gorModal').hidden=true;};
   document.querySelectorAll('details.acl[data-panel]').forEach(d=>d.ontoggle=()=>{if(d.open){UI.panel=d.dataset.panel;document.querySelectorAll('details.acl[data-panel]').forEach(x=>{if(x!==d)x.open=false;});}else if(UI.panel===d.dataset.panel)UI.panel='';});
   document.querySelectorAll('[data-mus]').forEach(c=>c.onchange=()=>{const t=+c.dataset.mus;
     if(c.checked)islem('bagla',{talep_id:t,ilan_id:id},talepAd(t)+' dosyasına eklendi');

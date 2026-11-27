@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14322b">
+<meta name="referrer" content="no-referrer">
+<title>İlan Defteri</title>
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#16201d;--soft:#5c6b66;--line:#dde3e0;--ana:#14322b;--vurgu:#1f7a5c;--uyari:#b4232c;--sari:#a86a00;--r:12px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--ana);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 0}
+.ust{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ust h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+.ust small{opacity:.75}
+.sekmeler{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+.sekmeler button{flex:none;background:transparent;border:0;color:#cfe3db;padding:9px 12px;border-bottom:3px solid transparent;font-weight:600}
+.sekmeler button.on{color:#fff;border-color:#7fd1ae}
+main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
+.arac{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.arac input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px}
+.cip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px}
+.cip.on{background:var(--ana);color:#fff;border-color:var(--ana)}
+.kart{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px;margin-bottom:8px;align-items:stretch}
+.kart .foto{flex:none;width:92px;height:92px;border-radius:9px;background:#e6ebe8 center/cover no-repeat;object-fit:cover}
+.kart .ic{flex:1;display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.kart .bas{font-weight:650;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fiyat{font-weight:700;color:var(--ana);white-space:nowrap}
+.alt{color:var(--soft);font-size:12.5px}
+.rozet{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:#e8efec;color:var(--ana);margin:2px 4px 0 0;white-space:nowrap}
+.rozet.kirmizi{background:#fbe5e6;color:var(--uyari)}
+.rozet.sari{background:#fbf0dc;color:var(--sari)}
+.rozet.gri{background:#eceeed;color:#6b7470}
+.dugmeler{display:flex;flex-direction:column;gap:5px;justify-content:center}
+.kucuk{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 9px;font-size:13px;white-space:nowrap}
+.kucuk.ana{background:var(--vurgu);border-color:var(--vurgu);color:#fff}
+.kucuk.kir{color:var(--uyari)}
+.bos{text-align:center;color:var(--soft);padding:40px 10px}
+.btn{border:0;background:var(--vurgu);color:#fff;border-radius:10px;padding:11px 16px;font-weight:650}
+.btn.ikincil{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.tehlike{background:#fff;color:var(--uyari);border:1px solid #f0c8cb}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;cursor:pointer}
+.mrow b{font-size:15px}
+.sayac{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+/* katman */
+.katman{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.katman .kbas{position:sticky;top:0;z-index:2;background:var(--ana);color:#fff;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px}
+.katman .kbas button{background:transparent;border:0;color:#fff;font-size:22px;padding:4px 10px}
+.katman .kbas div{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.galeri{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px;background:#111;height:min(62vw,380px)}
+.galeri img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center;background:#111}
+.galeri .yok{color:#aaa;margin:auto}
+.blok{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:10px}
+.blok h3{margin:0 0 8px;font-size:14px;color:var(--ana)}
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;font-size:13.5px}
+.izgara span{color:var(--soft)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px}
+.seg button.on{background:var(--ana);color:#fff;border-color:var(--ana)}
+.seg button.on.kir{background:var(--uyari);border-color:var(--uyari)}
+.alan{display:block;font-size:12.5px;color:var(--soft);margin-top:6px}
+.alan input,.alan select,.alan textarea{display:block;width:100%;margin-top:2px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:16px;color:var(--ink)}
+.ikili{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.notlar .n{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}
+.notlar .n:first-child{border-top:0}
+.linkler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.linkler a{font-size:13px;color:var(--vurgu);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+.tel{display:inline-block;margin:3px 6px 3px 0;padding:7px 11px;border-radius:8px;background:#e7f4ee;color:var(--vurgu);text-decoration:none;font-weight:600;white-space:nowrap}
+.uyari{background:#fbe5e6;color:var(--uyari);border-radius:10px;padding:8px 10px;margin:10px;font-weight:600;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16201d;color:#fff;padding:9px 16px;border-radius:999px;z-index:50;font-size:14px;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.giris{max-width:380px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
+.aciklama{white-space:pre-wrap;font-size:13.5px;margin-top:6px}
+@media(max-width:520px){.kart .foto{width:78px;height:78px}.ikili{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header id="hdr" hidden>
+  <div class="ust"><h1>İlan Defteri</h1><small id="kimim"></small></div>
+  <nav class="sekmeler" id="sekmeler"></nav>
+</header>
+<main id="ana"></main>
+<div id="katman"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const URL_='https://isbfyzofapgktjogbrsm.supabase.co/rest/v1/rpc/';
+const ASAMA=['İlk eleme','İkinci eleme','Öneri','Sunum','Elendi'];
+const ARAMA=['Aranmadı','Ulaşılamadı','Görüşüldü','İlgilenmiyor'];
+const S={ilanlar:[],talepler:[],baglar:[],notlar:[]};
+const UI={sekme:'havuz',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'İlk eleme',acik:null};
+let AY={k:'',a:'',kim:''};
+try{AY=JSON.parse(localStorage.getItem('ilandefteri_ayar')||'{}');AY.k=AY.k||'';AY.a=AY.a||'';AY.kim=AY.kim||'';}catch(e){}
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tl=n=>n==null||n===''?'':Number(n).toLocaleString('tr-TR')+' TL';
+const tarih=t=>{if(!t)return'';const d=new Date(t);return isNaN(d)?String(t):d.toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit',year:'2-digit'})};
+const trk=s=>String(s||'').toLocaleLowerCase('tr-TR');
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.z);toast.z=setTimeout(()=>t.classList.remove('on'),1800);}
+
+async function rpc(ad,govde){
+  const r=await fetch(URL_+ad,{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},body:JSON.stringify(govde)});
+  const t=await r.text();
+  if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m);}
+  return t?JSON.parse(t):null;
+}
+async function yukle(){
+  const d=await rpc('defter_veri',{p_anahtar:AY.k});
+  S.ilanlar=d.ilanlar||[];S.talepler=d.talepler||[];S.baglar=d.baglar||[];S.notlar=d.notlar||[];
+}
+async function islem(ad,veri,mesaj){
+  try{const r=await rpc('defter_islem',{p_anahtar:AY.k,p_islem:ad,p_veri:veri,p_kim:AY.kim});await yukle();ciz();if(UI.acik)ilanAc(UI.acik,true);if(mesaj)toast(mesaj);return r;}
+  catch(e){alert('Kaydedilemedi: '+e.message);}
+}
+
+/* ---------- giriş ---------- */
+function girisCiz(hata){
+  $('#hdr').hidden=true;
+  $('#ana').innerHTML=`<form class="giris" id="gform">
+    <h2 style="margin:0 0 6px;color:var(--ana)">İlan Defteri</h2>
+    <p class="alt" style="margin:0 0 10px">Bu cihazda bir kez girilir.</p>
+    ${hata?`<div class="uyari" style="margin:0 0 8px">${esc(hata)}</div>`:''}
+    <label class="alan">Kim?<select id="gkim"><option${AY.kim==='Meltem'?' selected':''}>Meltem</option><option${AY.kim==='Sinan'?' selected':''}>Sinan</option></select></label>
+    <label class="alan">Gizli kelime<input id="gk" type="password" autocomplete="off" value="${esc(AY.k)}"></label>
+    <label class="alan">API anahtarı (sb_publishable_…)<input id="ga" autocomplete="off" value="${esc(AY.a)}"></label>
+    <button class="btn" style="width:100%;margin-top:14px">Giriş</button></form>`;
+  $('#gform').onsubmit=async e=>{e.preventDefault();
+    AY={kim:$('#gkim').value,k:$('#gk').value.trim(),a:$('#ga').value.trim()};
+    try{await yukle();try{localStorage.setItem('ilandefteri_ayar',JSON.stringify(AY))}catch(x){}basla();}
+    catch(x){girisCiz('Giriş olmadı: '+x.message);}
+  };
+}
+
+/* ---------- yardımcılar ---------- */
+const kapak=i=>(i.fotolar&&i.fotolar[0])||i.foto_url||'';
+const kapali=i=>(i.gorusme||{}).paylasim==='Kapalı';
+const baglari=id=>S.baglar.filter(b=>b.ilan_id===id);
+const talepAd=id=>(S.talepler.find(t=>t.id===id)||{}).musteri||'?';
+function ozet(i){return [i.oda,i.m2?Math.round(i.m2)+' m²':'',i.kat].filter(Boolean).join(' · ');}
+function kart(i,sag){
+  const r=[];
+  if(i.durum==='pasif')r.push(`<span class="rozet gri">Yayından kalkmış${i.kalkis_tarihi?' '+tarih(i.kalkis_tarihi):''}</span>`);
+  if(kapali(i))r.push('<span class="rozet kirmizi">Paylaşıma kapalı</span>');
+  else if((i.gorusme||{}).paylasim==='Açık')r.push('<span class="rozet">Paylaşıma açık</span>');
+  if(UI.sekme==='havuz')baglari(i.id).forEach(b=>r.push(`<span class="rozet sari">${esc(talepAd(b.talep_id))}: ${esc(b.asama)}</span>`));
+  const f=kapak(i);
+  return `<div class="kart">
+    ${f?`<img class="foto" loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="" data-ac="${i.id}">`:`<div class="foto" data-ac="${i.id}"></div>`}
+    <div class="ic" data-ac="${i.id}">
+      <div class="bas">${esc(i.baslik||i.url)}</div>
+      <div><span class="fiyat">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
+      <div class="alt">${esc(i.konum||'')}</div>
+      <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
+      <div>${r.join('')}</div>
+    </div>${sag||''}</div>`;
+}
+
+/* ---------- çizim ---------- */
+function sekmeCiz(){
+  const sk=[['havuz','Havuz ('+S.ilanlar.length+')'],['musteriler','Müşteriler']];
+  if(UI.talep){const t=S.talepler.find(x=>x.id===UI.talep);if(t)sk.push(['dosya',t.musteri]);}
+  $('#sekmeler').innerHTML=sk.map(([k,a])=>`<button data-sekme="${k}" class="${UI.sekme===k?'on':''}">${esc(a)}</button>`).join('');
+}
+function ciz(){
+  $('#hdr').hidden=false;$('#kimim').textContent=AY.kim;sekmeCiz();
+  if(UI.sekme==='havuz')havuzCiz();else if(UI.sekme==='musteriler')musterilerCiz();else dosyaCiz();
+}
+function havuzCiz(){
+  const q=trk(UI.ara);
+  let l=S.ilanlar.filter(i=>(UI.durum==='tumu'||(UI.durum==='pasif'?i.durum==='pasif':i.durum!=='pasif'))&&(!UI.kaynak||i.kaynak===UI.kaynak));
+  if(q)l=l.filter(i=>trk([i.baslik,i.konum,i.ilan_no,i.ilan_sahibi,i.ofis,i.oda,i.notlar].join(' ')).includes(q));
+  const kaynaklar=[...new Set(S.ilanlar.map(i=>i.kaynak).filter(Boolean))];
+  $('#ana').innerHTML=`<div class="arac">
+      <input type="search" id="ara" placeholder="Ara: başlık, konum, ilan no, sahibi…" value="${esc(UI.ara)}">
+    </div>
+    <div class="arac">
+      ${[['tumu','Tümü'],['aktif','Aktif'],['pasif','Kalkmış']].map(([k,a])=>`<button class="cip ${UI.durum===k?'on':''}" data-durum="${k}">${a}</button>`).join('')}
+      <button class="cip ${!UI.kaynak?'on':''}" data-kaynak="">Tüm kaynaklar</button>
+      ${kaynaklar.map(k=>`<button class="cip ${UI.kaynak===k?'on':''}" data-kaynak="${esc(k)}">${esc(k)}</button>`).join('')}
+    </div>
+    ${l.length?l.map(i=>kart(i)).join(''):'<div class="bos">Kayıt yok.</div>'}`;
+  const a=$('#ara');a.oninput=()=>{UI.ara=a.value;const p=a.selectionStart;havuzCiz();const b=$('#ara');b.focus();b.setSelectionRange(p,p);};
+}
+function musterilerCiz(){
+  const sira=t=>t.durum==='Aktif'?0:t.durum==='Beklemede'?1:2;
+  const l=[...S.talepler].sort((a,b)=>sira(a)-sira(b)||b.id-a.id);
+  $('#ana').innerHTML=(l.length?l.map(t=>{
+    const bs=S.baglar.filter(b=>b.talep_id===t.id);
+    const say=ASAMA.slice(0,4).map(a=>{const n=bs.filter(b=>b.asama===a).length;return n?`<span class="rozet">${a}: ${n}</span>`:''}).join('');
+    return `<div class="mrow" data-talep="${t.id}"><div><b>${esc(t.musteri)}</b> <span class="rozet ${t.durum==='Aktif'?'':'gri'}">${esc(t.durum)}</span>
+      <div class="alt">${esc(t.kriter||'')}${t.butce_min||t.butce_max?' · '+esc(tl(t.butce_min))+' – '+esc(tl(t.butce_max)):''}</div></div>
+      <div class="sayac">${say||'<span class="alt">ilan yok</span>'}</div></div>`;}).join(''):'<div class="bos">Henüz müşteri dosyası yok.</div>')
+    +`<button class="btn fab" id="yeniTalep">+ Yeni müşteri</button>`;
+  $('#yeniTalep').onclick=()=>talepForm();
+}
+function dosyaCiz(){
+  const t=S.talepler.find(x=>x.id===UI.talep);if(!t){UI.sekme='musteriler';return ciz();}
+  const bs=S.baglar.filter(b=>b.talep_id===t.id);
+  const l=bs.filter(b=>b.asama===UI.asama).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
+  $('#ana').innerHTML=`<div class="blok" style="margin:0 0 8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><b style="font-size:16px">${esc(t.musteri)}</b> <span class="rozet">${esc(t.durum)}</span>
+      <div class="alt">${esc(t.kriter||'Kriter girilmedi')}</div>
+      <div class="alt">${t.butce_min||t.butce_max?'Bütçe: '+esc(tl(t.butce_min))+' – '+esc(tl(t.butce_max)):''}</div></div>
+      <button class="kucuk" id="talepDuz">Düzenle</button></div></div>
+    <div class="arac">${ASAMA.map(a=>`<button class="cip ${UI.asama===a?'on':''}" data-asama="${a}">${a} (${bs.filter(b=>b.asama===a).length})</button>`).join('')}</div>
+    ${l.length?l.map(({b,i})=>{
+      const k=ASAMA.indexOf(b.asama);
+      const sag=`<div class="dugmeler">
+        ${k<3?`<button class="kucuk ana" data-ileri="${i.id}">${ASAMA[k+1]} →</button>`:''}
+        ${k>0&&k<4?`<button class="kucuk" data-geri="${i.id}">← ${ASAMA[k-1]}</button>`:''}
+        ${k<4?`<button class="kucuk kir" data-ele="${i.id}">Ele</button>`:`<button class="kucuk" data-geri="${i.id}">Geri al</button>`}
+      </div>`;
+      return kart(i,sag)+(b.neden?`<div class="alt" style="margin:-6px 0 8px 8px">Neden: ${esc(b.neden)}</div>`:'');
+    }).join(''):`<div class="bos">Bu aşamada ilan yok.${UI.asama==='İlk eleme'?'<br>Havuzda bir ilanı açıp “Dosyaya ekle” ile ekleyebilirsin.':''}</div>`}`;
+  $('#talepDuz').onclick=()=>talepForm(t);
+}
+
+/* ---------- müşteri formu ---------- */
+function talepForm(t){
+  t=t||{};
+  katmanAc(t.id?'Müşteriyi düzenle':'Yeni müşteri',`<form class="blok" id="tform">
+    <label class="alan">Müşteri adı<input id="tm" required value="${esc(t.musteri||'')}"></label>
+    <label class="alan">Aradığı (bölge, tip, oda, özellikler)<textarea id="tk" rows="3" placeholder="Örn. Bornova, yeni bina, 1+1, satılık">${esc(t.kriter||'')}</textarea></label>
+    <div class="ikili"><label class="alan">Bütçe en az (TL)<input id="t1" inputmode="numeric" value="${esc(t.butce_min||'')}"></label>
+    <label class="alan">Bütçe en çok (TL)<input id="t2" inputmode="numeric" value="${esc(t.butce_max||'')}"></label></div>
+    <label class="alan">Durum<select id="td">${['Aktif','Beklemede','Satış tamamlandı','Müşteri vazgeçti'].map(d=>`<option${t.durum===d?' selected':''}>${d}</option>`).join('')}</select></label>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn">Kaydet</button>${t.id?'<button type="button" class="btn tehlike" id="tsil">Dosyayı sil</button>':''}</div></form>`);
+  const sayi=v=>v.replace(/[^\d]/g,'');
+  $('#tform').onsubmit=async e=>{e.preventDefault();
+    const r=await islem('talep_kaydet',{id:t.id||'',musteri:$('#tm').value,kriter:$('#tk').value,butce_min:sayi($('#t1').value),butce_max:sayi($('#t2').value),durum:$('#td').value},'Kaydedildi');
+    if(r){katmanKapat();if(r.id){UI.talep=r.id;UI.sekme='dosya';UI.asama='İlk eleme';ciz();}}
+  };
+  if(t.id)$('#tsil').onclick=async()=>{if(confirm(t.musteri+' dosyası silinsin mi? (İlanlar havuzda kalır)')){await islem('talep_sil',{id:t.id},'Silindi');katmanKapat();UI.talep=null;UI.sekme='musteriler';ciz();}};
+}
+
+/* ---------- ilan detayı ---------- */
+function katmanAc(baslik,html){
+  $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Kapat">←</button><div>${esc(baslik)}</div></div>${html}</div>`;
+  $('#kapat').onclick=katmanKapat;document.body.style.overflow='hidden';
+}
+function katmanKapat(){$('#katman').innerHTML='';UI.acik=null;document.body.style.overflow='';}
+
+const FORM=[
+  ['paylasim','Paylaşıma açık mı?',['Açık','Kapalı']],
+  ['konum_teyit','Konum teyit edildi mi?',['Evet','Hayır']],
+  ['kiraci','Kiracı',['Var','Yok']],
+  ['kira','Kira tutarı (TL)','sayi'],
+  ['kontrat','Sözleşme yenileme tarihi','metin'],
+  ['kiraci_niyet','Kiracının niyeti',['Çıkacak','Kalmak istiyor','Belirsiz']],
+  ['tapu','Tapu',['Kat mülkiyeti','Kat irtifakı','Hisseli','Arsa tapusu']],
+  ['iskan','İskan',['Var','Yok']],
+  ['ipotek','İpotek / şerh',['Var','Yok']],
+  ['aidat','Aidat (TL)','sayi'],
+  ['tapu_degeri','Tapuda gösterilecek değer (TL)','sayi'],
+  ['dakv','Değer artış kazanç vergisi',['Var','Yok','Bilinmiyor']],
+  ['kredi','Krediye uygun mu?',['Uygun','Uygun değil']],
+  ['kredi_tutar','Çekilebilecek kredi (TL)','sayi'],
+  ['pazarlik','Pazarlık payı','metin'],
+  ['son_teklif','Alınan son teklif (TL)','sayi'],
+  ['danisman','Görüşülen danışman','metin'],
+  ['ozel','Özel durumlar / notlar','uzun']
+];
+function formAlan([k,et,tip],g){
+  const v=g[k]==null?'':g[k];
+  if(Array.isArray(tip))return `<div class="alan">${et}</div><div class="seg" data-alan="${k}">${tip.map(o=>`<button type="button" data-v="${esc(o)}" class="${v===o?'on':''}${v===o&&(o==='Kapalı'||o==='Uygun değil')?' kir':''}">${esc(o)}</button>`).join('')}</div>`;
+  if(tip==='uzun')return `<label class="alan">${et}<textarea data-alan="${k}" rows="3">${esc(v)}</textarea></label>`;
+  return `<label class="alan">${et}<input data-alan="${k}" ${tip==='sayi'?'inputmode="numeric"':''} value="${esc(v)}"></label>`;
+}
+function ilanAc(id,yenile){
+  const i=S.ilanlar.find(x=>x.id===id);if(!i)return katmanKapat();
+  UI.acik=id;
+  const kat=document.getElementById('kat');const kaydir=yenile&&kat?kat.scrollTop:0;
+  const fotolar=(i.fotolar&&i.fotolar.length?i.fotolar:(i.foto_url?[i.foto_url]:[]));
+  const g=i.gorusme||{};
+  const bs=baglari(id);
+  const notlar=S.notlar.filter(n=>n.ilan_id===id);
+  const portal=i.url&&!/revy\.com\.tr/.test(i.url)?i.url:'';
+  const det=Object.assign({},i.detaylar||{});
+  const bilgi=[['İşlem',i.islem],['Emlak türü',i.emlak_turu],['Oda',i.oda],['m²',i.m2],['Kat',i.kat],['İlan tarihi',tarih(i.ilan_tarihi)],['Kalkış',tarih(i.kalkis_tarihi)],['Ofis',i.ofis],['Sahiplik',i.ilan_sahipligi]].concat(Object.entries(det)).filter(x=>x[1]);
+  const bagliOlmayan=S.talepler.filter(t=>t.durum==='Aktif'&&!bs.some(b=>b.talep_id===t.id));
+  katmanAc(i.baslik||'İlan',`
+    <div class="galeri" id="gal">${fotolar.length?fotolar.map(f=>`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="">`).join(''):'<div class="yok">Fotoğraf yok</div>'}</div>
+    ${kapali(i)?'<div class="uyari">Paylaşıma kapalı — müşteriye önerilemez.</div>':''}
+    <div class="blok">
+      <div style="font-weight:650">${esc(i.baslik||'')}</div>
+      <div><span class="fiyat" style="font-size:17px">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
+      <div class="alt">${esc(i.konum||'')}</div>
+      <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>
+      <div class="linkler">${portal?`<a href="${esc(portal)}" target="_blank" rel="noopener noreferrer">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="_blank" rel="noopener noreferrer">Revy'de aç ↗</a>`:''}</div>
+    </div>
+
+    <div class="blok"><h3>Müşteri dosyaları</h3>
+      ${bs.length?bs.map(b=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+        <b style="flex:1">${esc(talepAd(b.talep_id))}</b>
+        <select data-bagasama="${b.talep_id}" class="kucuk">${ASAMA.map(a=>`<option${a===b.asama?' selected':''}>${a}</option>`).join('')}</select>
+        <button class="kucuk kir" data-bagsil="${b.talep_id}">Çıkar</button></div>`).join(''):'<div class="alt">Henüz bir müşteri dosyasında değil.</div>'}
+      ${bagliOlmayan.length?`<div style="display:flex;gap:6px;margin-top:8px"><select id="ekleTalep" class="kucuk" style="flex:1">${bagliOlmayan.map(t=>`<option value="${t.id}">${esc(t.musteri)}</option>`).join('')}</select><button class="kucuk ana" id="ekleBtn">Dosyaya ekle</button></div>`:''}
+    </div>
+
+    <div class="blok"><h3>İlan sahibi ve arama</h3>
+      <div>${(i.telefonlar||[]).map(t=>`<a class="tel" href="tel:${esc(String(t).replace(/[^\d+]/g,''))}">☎ ${esc(t)}</a>`).join('')||'<span class="alt">Telefon yok</span>'}</div>
+      <div class="seg" id="arama">${ARAMA.map(a=>`<button type="button" class="${(i.arama_durumu||'Aranmadı')===a?'on':''}" data-arama="${a}">${a}</button>`).join('')}</div>
+      <div class="ikili"><label class="alan">İlan sahibi / danışman<input id="sahip" value="${esc(i.ilan_sahibi||'')}"></label>
+      <label class="alan">Telefonlar (virgülle)<input id="tels" inputmode="tel" value="${esc((i.telefonlar||[]).join(', '))}"></label></div>
+      <button class="kucuk" id="sahipKaydet" style="margin-top:8px">Kişi bilgisini kaydet</button>
+    </div>
+
+    <div class="blok"><h3>Danışman görüşmesi</h3>
+      ${g.guncelleyen?`<div class="alt" style="margin-bottom:4px">Son güncelleyen: ${esc(g.guncelleyen)} · ${esc(tarih(g.guncelleme))}</div>`:''}
+      <form id="gor">${FORM.map(f=>formAlan(f,g)).join('')}
+      <button class="btn" style="margin-top:12px;width:100%">Görüşmeyi kaydet</button></form>
+    </div>
+
+    <div class="blok notlar"><h3>Notlar (${notlar.length})</h3>
+      ${notlar.map(n=>`<div class="n"><b>${esc(n.yazan||'')}</b> <span class="alt">${esc(tarih(n.tarih))}${n.talep_id?' · '+esc(talepAd(n.talep_id)):''}${n.sonuc?' · '+esc(n.sonuc):''}</span><div>${esc(n.metin||'')}</div></div>`).join('')}
+      <label class="alan">Yeni not<textarea id="notm" rows="2"></textarea></label>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <select id="nott" class="kucuk" style="flex:1"><option value="">Genel</option>${bs.map(b=>`<option value="${b.talep_id}">${esc(talepAd(b.talep_id))} için</option>`).join('')}</select>
+        <button class="kucuk ana" id="notEkle">Not ekle</button></div>
+    </div>
+
+    ${bilgi.length?`<div class="blok"><h3>Bilgiler</h3><div class="izgara">${bilgi.map(([a,b])=>`<div><span>${esc(a)}:</span> ${esc(b)}</div>`).join('')}</div>
+      ${i.aciklama?`<details style="margin-top:8px"><summary>İlan açıklaması</summary><div class="aciklama">${esc(i.aciklama)}</div></details>`:''}</div>`:''}
+
+    <div style="display:flex;gap:8px;margin:10px">
+      <button class="btn ikincil" id="durumBtn">${i.durum==='pasif'?'Aktif olarak işaretle':'Yayından kalktı olarak işaretle'}</button>
+      <button class="btn tehlike" id="ilanSil">Sil</button></div>`);
+  if(kaydir)document.getElementById('kat').scrollTop=kaydir;
+
+  /* olaylar */
+  const gform=$('#gor');
+  gform.querySelectorAll('.seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    const on=b.classList.contains('on');sg.querySelectorAll('button').forEach(x=>x.classList.remove('on','kir'));
+    if(!on){b.classList.add('on');if(b.dataset.v==='Kapalı'||b.dataset.v==='Uygun değil')b.classList.add('kir');}}));
+  gform.onsubmit=e=>{e.preventDefault();const v={};
+    FORM.forEach(([k,,tip])=>{if(Array.isArray(tip)){const b=gform.querySelector(`.seg[data-alan="${k}"] button.on`);v[k]=b?b.dataset.v:null;}
+      else{const el=gform.querySelector(`[data-alan="${k}"]`);let x=el.value.trim();if(tip==='sayi')x=x.replace(/[^\d]/g,'');v[k]=x||null;}});
+    islem('ilan_guncelle',{id,gorusme:v},'Görüşme kaydedildi');};
+  $('#arama').onclick=e=>{const b=e.target.closest('button');if(b)islem('ilan_guncelle',{id,arama_durumu:b.dataset.arama},'Arama durumu: '+b.dataset.arama);};
+  $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
+  const eb=$('#ekleBtn');if(eb)eb.onclick=()=>islem('bagla',{talep_id:+$('#ekleTalep').value,ilan_id:id},'Dosyaya eklendi (İlk eleme)');
+  document.querySelectorAll('[data-bagasama]').forEach(s=>s.onchange=()=>asamaDegis(+s.dataset.bagasama,id,s.value));
+  document.querySelectorAll('[data-bagsil]').forEach(b=>b.onclick=()=>{if(confirm('Bu ilan '+talepAd(+b.dataset.bagsil)+' dosyasından çıkarılsın mı?'))islem('bag_sil',{talep_id:+b.dataset.bagsil,ilan_id:id},'Çıkarıldı');});
+  $('#notEkle').onclick=()=>{const m=$('#notm').value.trim();if(!m)return;islem('not_ekle',{ilan_id:id,talep_id:$('#nott').value,metin:m},'Not eklendi');};
+  $('#durumBtn').onclick=()=>islem('ilan_guncelle',{id,durum:i.durum==='pasif'?'aktif':'pasif'},'Güncellendi');
+  $('#ilanSil').onclick=async()=>{if(confirm('Bu ilan tamamen silinsin mi? (Tüm dosyalardan ve notlarıyla birlikte)')){await islem('ilan_sil',{id},'Silindi');katmanKapat();}};
+}
+function asamaDegis(talep,ilan,asama){
+  let neden='';
+  if(asama==='Elendi'){neden=prompt('Eleme nedeni (örn. paylaşıma kapalı, fiyat yüksek):','')||'';}
+  islem('asama',{talep_id:talep,ilan_id:ilan,asama,neden},asama);
+}
+
+/* ---------- genel tıklamalar ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-sekme],[data-durum],[data-kaynak],[data-talep],[data-asama],[data-ac],[data-ileri],[data-geri],[data-ele]');
+  if(!t||t.closest('#katman'))return;
+  const d=t.dataset;
+  if(d.sekme){UI.sekme=d.sekme;ciz();window.scrollTo(0,0);}
+  else if(d.durum!==undefined){UI.durum=d.durum;ciz();}
+  else if(d.kaynak!==undefined){UI.kaynak=d.kaynak;ciz();}
+  else if(d.talep){UI.talep=+d.talep;UI.sekme='dosya';UI.asama='İlk eleme';ciz();window.scrollTo(0,0);}
+  else if(d.asama){UI.asama=d.asama;ciz();}
+  else if(d.ileri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.ileri,ASAMA[k+1]);}
+  else if(d.geri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.geri,UI.asama==='Elendi'?'İlk eleme':ASAMA[k-1]);}
+  else if(d.ele){asamaDegis(UI.talep,+d.ele,'Elendi');}
+  else if(d.ac){ilanAc(+d.ac);}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#katman').innerHTML)katmanKapat();});
+
+async function basla(){
+  $('#ana').innerHTML='<div class="bos">Yükleniyor…</div>';
+  try{await yukle();ciz();}catch(e){girisCiz('Bağlantı olmadı: '+e.message);}
+  clearInterval(basla.z);basla.z=setInterval(async()=>{if(document.hidden||UI.acik||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;try{await yukle();ciz();}catch(e){}},60000);
+}
+if(AY.k&&AY.a)basla();else girisCiz();
+}
+</script>
+</body>
+</html>

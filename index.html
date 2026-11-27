@@ -95,7 +95,7 @@ const URL_='https://isbfyzofapgktjogbrsm.supabase.co/rest/v1/rpc/';
 const ASAMA=['İlk eleme','İkinci eleme','Öneri','Sunum','Elendi'];
 const ARAMA=['Aranmadı','Ulaşılamadı','Görüşüldü','İlgilenmiyor'];
 const S={ilanlar:[],talepler:[],baglar:[],notlar:[]};
-const UI={sekme:'havuz',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'İlk eleme',acik:null};
+const UI={kat:'',sekme:'havuz',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'İlk eleme',acik:null};
 let AY={k:'',a:'',kim:''};
 try{AY=JSON.parse(localStorage.getItem('ilandefteri_ayar')||'{}');AY.k=AY.k||'';AY.a=AY.a||'';AY.kim=AY.kim||'';}catch(e){}
 
@@ -150,6 +150,7 @@ function kart(i,sag){
   if(i.durum==='pasif')r.push(`<span class="rozet gri">Yayından kalkmış${i.kalkis_tarihi?' '+tarih(i.kalkis_tarihi):''}</span>`);
   if(kapali(i))r.push('<span class="rozet kirmizi">Paylaşıma kapalı</span>');
   else if((i.gorusme||{}).paylasim==='Açık')r.push('<span class="rozet">Paylaşıma açık</span>');
+  (i.havuz_etiket||[]).forEach(k=>r.push(`<span class="rozet">◆ ${esc(k)}</span>`));
   if(UI.sekme==='havuz')baglari(i.id).forEach(b=>r.push(`<span class="rozet sari">${esc(talepAd(b.talep_id))}: ${esc(b.asama)}</span>`));
   const f=kapak(i);
   return `<div class="kart">
@@ -165,7 +166,7 @@ function kart(i,sag){
 
 /* ---------- çizim ---------- */
 function sekmeCiz(){
-  const sk=[['havuz','Havuz ('+S.ilanlar.length+')'],['musteriler','Müşteriler']];
+  const sk=[['havuz','Havuz ('+S.ilanlar.filter(i=>(i.havuz_etiket||[]).length).length+')'],['musteriler','Müşteriler']];
   if(UI.talep){const t=S.talepler.find(x=>x.id===UI.talep);if(t)sk.push(['dosya',t.musteri]);}
   $('#sekmeler').innerHTML=sk.map(([k,a])=>`<button data-sekme="${k}" class="${UI.sekme===k?'on':''}">${esc(a)}</button>`).join('');
 }
@@ -175,10 +176,19 @@ function ciz(){
 }
 function havuzCiz(){
   const q=trk(UI.ara);
-  let l=S.ilanlar.filter(i=>(UI.durum==='tumu'||(UI.durum==='pasif'?i.durum==='pasif':i.durum!=='pasif'))&&(!UI.kaynak||i.kaynak===UI.kaynak));
+  const et=i=>i.havuz_etiket||[];
+  let l=S.ilanlar.filter(i=>(UI.kat==='__hepsi'||(UI.kat==='__disi'?!et(i).length:UI.kat?et(i).includes(UI.kat):et(i).length>0))&&(UI.durum==='tumu'||(UI.durum==='pasif'?i.durum==='pasif':i.durum!=='pasif'))&&(!UI.kaynak||i.kaynak===UI.kaynak));
   if(q)l=l.filter(i=>trk([adi(i),i.konum,i.ilan_no,i.ilan_sahibi,i.ofis,i.oda,i.notlar].join(' ')).includes(q));
   const kaynaklar=[...new Set(S.ilanlar.map(i=>i.kaynak).filter(Boolean))];
+  const kats=[...new Set(S.ilanlar.flatMap(et))].sort((a,b)=>a.localeCompare(b,'tr'));
+  const disi=S.ilanlar.filter(i=>!et(i).length).length;
   $('#ana').innerHTML=`<div class="arac">
+      <button class="cip ${!UI.kat?'on':''}" data-kat="">Tüm havuz</button>
+      ${kats.map(k=>`<button class="cip ${UI.kat===k?'on':''}" data-kat="${esc(k)}">${esc(k)}</button>`).join('')}
+      <button class="cip ${UI.kat==='__disi'?'on':''}" data-kat="__disi">Havuz dışı (${disi})</button>
+      <button class="cip ${UI.kat==='__hepsi'?'on':''}" data-kat="__hepsi">Hepsi</button>
+    </div>
+    <div class="arac">
       <input type="search" id="ara" placeholder="Ara: başlık, konum, ilan no, sahibi…" value="${esc(UI.ara)}">
     </div>
     <div class="arac">
@@ -398,6 +408,12 @@ function ilanAc(id,yenile){
       <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}</div>
     </div>
 
+    <div class="blok"><h3>Havuz kategorileri</h3>
+      <div>${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)} <a href="#" data-etsil="${esc(k)}" style="color:var(--uyari);text-decoration:none">×</a></span>`).join('')||'<span class="alt">Havuz dışı</span>'}</div>
+      <div style="display:flex;gap:6px;margin-top:8px"><input id="etYeni" list="etListe" placeholder="Kategori seç veya yaz (örn. Bornova–Buca yatırımlık)" style="flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px">
+      <datalist id="etListe">${[...new Set(S.ilanlar.flatMap(x=>x.havuz_etiket||[]))].map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+      <button class="kucuk ana" id="etEkle">Havuza taşı</button></div>
+    </div>
     <div class="blok"><h3>Müşteri dosyaları</h3>
       ${bs.length?bs.map(b=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
         <b style="flex:1">${esc(talepAd(b.talep_id))}</b>
@@ -447,6 +463,9 @@ function ilanAc(id,yenile){
     islem('ilan_guncelle',{id,gorusme:v},'Görüşme kaydedildi');};
   $('#arama').onclick=e=>{const b=e.target.closest('button');if(b)islem('ilan_guncelle',{id,arama_durumu:b.dataset.arama},'Arama durumu: '+b.dataset.arama);};
   $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
+  const etKaydet=async l=>{try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:l});await yukle();ciz();ilanAc(id,true);toast('Kaydedildi');}catch(er){alert('Kaydedilemedi: '+er.message);}};
+  $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(!v)return;etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
+  document.querySelectorAll('[data-etsil]').forEach(a=>a.onclick=ev=>{ev.preventDefault();etKaydet((i.havuz_etiket||[]).filter(k=>k!==a.dataset.etsil));});
   const eb=$('#ekleBtn');if(eb)eb.onclick=()=>islem('bagla',{talep_id:+$('#ekleTalep').value,ilan_id:id},'Dosyaya eklendi (İlk eleme)');
   document.querySelectorAll('[data-bagasama]').forEach(s=>s.onchange=()=>asamaDegis(+s.dataset.bagasama,id,s.value));
   document.querySelectorAll('[data-bagsil]').forEach(b=>b.onclick=()=>{if(confirm('Bu ilan '+talepAd(+b.dataset.bagsil)+' dosyasından çıkarılsın mı?'))islem('bag_sil',{talep_id:+b.dataset.bagsil,ilan_id:id},'Çıkarıldı');});
@@ -462,10 +481,11 @@ function asamaDegis(talep,ilan,asama){
 
 /* ---------- genel tıklamalar ---------- */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-sekme],[data-durum],[data-kaynak],[data-talep],[data-asama],[data-ac],[data-ileri],[data-geri],[data-ele]');
+  const t=e.target.closest('[data-kat],[data-sekme],[data-durum],[data-kaynak],[data-talep],[data-asama],[data-ac],[data-ileri],[data-geri],[data-ele]');
   if(!t||t.closest('#katman'))return;
   const d=t.dataset;
-  if(d.sekme){UI.sekme=d.sekme;ciz();window.scrollTo(0,0);}
+  if(d.kat!==undefined){UI.kat=d.kat;ciz();}
+  else if(d.sekme){UI.sekme=d.sekme;ciz();window.scrollTo(0,0);}
   else if(d.durum!==undefined){UI.durum=d.durum;ciz();}
   else if(d.kaynak!==undefined){UI.kaynak=d.kaynak;ciz();}
   else if(d.talep){UI.talep=+d.talep;UI.sekme='dosya';UI.asama='İlk eleme';ciz();window.scrollTo(0,0);}

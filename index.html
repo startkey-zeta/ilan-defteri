@@ -154,7 +154,7 @@ function kart(i,sag){
   return `<div class="kart">
     ${f?`<img class="foto" loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="" data-ac="${i.id}">`:`<div class="foto" data-ac="${i.id}"></div>`}
     <div class="ic" data-ac="${i.id}">
-      <div class="bas">${esc(i.baslik||i.url)}</div>
+      <div class="bas">${esc(adi(i))}</div>
       <div><span class="fiyat">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
@@ -175,7 +175,7 @@ function ciz(){
 function havuzCiz(){
   const q=trk(UI.ara);
   let l=S.ilanlar.filter(i=>(UI.durum==='tumu'||(UI.durum==='pasif'?i.durum==='pasif':i.durum!=='pasif'))&&(!UI.kaynak||i.kaynak===UI.kaynak));
-  if(q)l=l.filter(i=>trk([i.baslik,i.konum,i.ilan_no,i.ilan_sahibi,i.ofis,i.oda,i.notlar].join(' ')).includes(q));
+  if(q)l=l.filter(i=>trk([adi(i),i.konum,i.ilan_no,i.ilan_sahibi,i.ofis,i.oda,i.notlar].join(' ')).includes(q));
   const kaynaklar=[...new Set(S.ilanlar.map(i=>i.kaynak).filter(Boolean))];
   $('#ana').innerHTML=`<div class="arac">
       <input type="search" id="ara" placeholder="Ara: başlık, konum, ilan no, sahibi…" value="${esc(UI.ara)}">
@@ -241,6 +241,7 @@ function talepForm(t){
 }
 
 /* ---------- ilan detayı ---------- */
+function adi(i){if(i.baslik)return i.baslik;var u=(i.url||'').split('?')[0].replace(/\/detay$/,'').replace(/\/+$/,'');var p=u.split('/').pop()||'';p=p.replace(/-?\d+(-\d+)?$/,'').replace(/-/g,' ').trim();if(!p)return u;return p.charAt(0).toLocaleUpperCase('tr')+p.slice(1);}
 function katmanAc(baslik,html){
   $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Kapat">←</button><div>${esc(baslik)}</div></div>${html}</div>`;
   $('#kapat').onclick=katmanKapat;document.body.style.overflow='hidden';
@@ -285,11 +286,11 @@ function ilanAc(id,yenile){
   const det=Object.assign({},i.detaylar||{});
   const bilgi=[['İşlem',i.islem],['Emlak türü',i.emlak_turu],['Oda',i.oda],['m²',i.m2],['Kat',i.kat],['İlan tarihi',tarih(i.ilan_tarihi)],['Kalkış',tarih(i.kalkis_tarihi)],['Ofis',i.ofis],['Sahiplik',i.ilan_sahipligi]].concat(Object.entries(det)).filter(x=>x[1]);
   const bagliOlmayan=S.talepler.filter(t=>t.durum==='Aktif'&&!bs.some(b=>b.talep_id===t.id));
-  katmanAc(i.baslik||'İlan',`
+  katmanAc(adi(i),`
     <div class="galeri" id="gal">${fotolar.length?fotolar.map(f=>`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="">`).join(''):'<div class="yok">Fotoğraf yok</div>'}</div>
     ${kapali(i)?'<div class="uyari">Paylaşıma kapalı — müşteriye önerilemez.</div>':''}
     <div class="blok">
-      <div style="font-weight:650">${esc(i.baslik||'')}</div>
+      <div style="font-weight:650">${esc(adi(i))}</div>
       <div><span class="fiyat" style="font-size:17px">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>

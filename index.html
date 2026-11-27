@@ -68,7 +68,17 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .ikili{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .notlar .n{border-top:1px solid var(--line);padding:7px 0;font-size:13.5px}
 .notlar .n:first-child{border-top:0}
-.linkler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.linkler{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:flex-start}
+.acl{position:relative;display:inline-block}
+.acl>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--vurgu);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;user-select:none}
+.acl>summary::-webkit-details-marker{display:none}
+.acl[open]>summary{border-color:var(--vurgu)}
+.acl .panel{position:absolute;z-index:10;top:calc(100% + 4px);left:0;min-width:240px;max-height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:6px}
+.acl .panel label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
+.acl .panel label:hover{background:#f1f4f2}
+.acl .grup{font-size:12px;font-weight:700;color:var(--ana);padding:8px 8px 2px}
+.acl.genis{display:block;margin-top:4px}.acl.genis>summary{font-size:15px;color:var(--ink);padding:10px 12px;border-radius:10px}.acl.genis .panel{right:0}
+.acl .panel input[type=search],.acl .panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:4px}
 .linkler a{font-size:13px;color:var(--vurgu);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
 .tel{display:inline-block;margin:3px 6px 3px 0;padding:7px 11px;border-radius:8px;background:#e7f4ee;color:var(--vurgu);text-decoration:none;font-weight:600;white-space:nowrap}
 .uyari{background:#fbe5e6;color:var(--uyari);border-radius:10px;padding:8px 10px;margin:10px;font-weight:600;font-size:14px}
@@ -95,7 +105,7 @@ const URL_='https://isbfyzofapgktjogbrsm.supabase.co/rest/v1/rpc/';
 const ASAMA=['İlk eleme','İkinci eleme','Öneri','Sunum','Elendi'];
 const ARAMA=['Aranmadı','Ulaşılamadı','Görüşüldü','İlgilenmiyor'];
 const S={ilanlar:[],talepler:[],baglar:[],notlar:[]};
-const UI={kat:'',sekme:'havuz',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'İlk eleme',acik:null};
+const UI={kat:'',panel:'',sekme:'musteriler',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'İlk eleme',acik:null};
 let AY={k:'',a:'',kim:''};
 try{AY=JSON.parse(localStorage.getItem('ilandefteri_ayar')||'{}');AY.k=AY.k||'';AY.a=AY.a||'';AY.kim=AY.kim||'';}catch(e){}
 
@@ -150,7 +160,7 @@ function kart(i,sag){
   if(i.durum==='pasif')r.push(`<span class="rozet gri">Yayından kalkmış${i.kalkis_tarihi?' '+tarih(i.kalkis_tarihi):''}</span>`);
   if(kapali(i))r.push('<span class="rozet kirmizi">Paylaşıma kapalı</span>');
   else if((i.gorusme||{}).paylasim==='Açık')r.push('<span class="rozet">Paylaşıma açık</span>');
-  (i.havuz_etiket||[]).forEach(k=>r.push(`<span class="rozet">◆ ${esc(k)}</span>`));
+  
   if(UI.sekme==='havuz')baglari(i.id).forEach(b=>r.push(`<span class="rozet sari">${esc(talepAd(b.talep_id))}: ${esc(b.asama)}</span>`));
   const f=kapak(i);
   return `<div class="kart">
@@ -166,7 +176,7 @@ function kart(i,sag){
 
 /* ---------- çizim ---------- */
 function sekmeCiz(){
-  const sk=[['havuz','Havuz ('+S.ilanlar.filter(i=>(i.havuz_etiket||[]).length).length+')'],['musteriler','Müşteriler']];
+  const sk=[['musteriler','Müşteriler ('+S.talepler.filter(t=>t.durum==='Aktif').length+')'],['havuz','Havuz ('+S.ilanlar.filter(i=>(i.havuz_etiket||[]).length).length+')']];
   if(UI.talep){const t=S.talepler.find(x=>x.id===UI.talep);if(t)sk.push(['dosya',t.musteri]);}
   $('#sekmeler').innerHTML=sk.map(([k,a])=>`<button data-sekme="${k}" class="${UI.sekme===k?'on':''}">${esc(a)}</button>`).join('');
 }
@@ -183,8 +193,8 @@ function havuzCiz(){
   const kats=[...new Set(S.ilanlar.flatMap(et))].sort((a,b)=>a.localeCompare(b,'tr'));
   const disi=S.ilanlar.filter(i=>!et(i).length).length;
   $('#ana').innerHTML=`<div class="arac">
-      <button class="cip ${!UI.kat?'on':''}" data-kat="">Tüm havuz</button>
-      ${kats.map(k=>`<button class="cip ${UI.kat===k?'on':''}" data-kat="${esc(k)}">${esc(k)}</button>`).join('')}
+      <button class="cip ${!UI.kat?'on':''}" data-kat="">Havuz</button>
+      ${kats.length>1?kats.map(k=>`<button class="cip ${UI.kat===k?'on':''}" data-kat="${esc(k)}">${esc(k)}</button>`).join(''):''}
       <button class="cip ${UI.kat==='__disi'?'on':''}" data-kat="__disi">Havuz dışı (${disi})</button>
       <button class="cip ${UI.kat==='__hepsi'?'on':''}" data-kat="__hepsi">Hepsi</button>
     </div>
@@ -206,7 +216,7 @@ function musterilerCiz(){
     const bs=S.baglar.filter(b=>b.talep_id===t.id);
     const say=ASAMA.slice(0,4).map(a=>{const n=bs.filter(b=>b.asama===a).length;return n?`<span class="rozet">${a}: ${n}</span>`:''}).join('');
     return `<div class="mrow" data-talep="${t.id}"><div><b>${esc(t.musteri)}</b> <span class="rozet ${t.durum==='Aktif'?'':'gri'}">${esc(t.durum)}</span>
-      <div class="alt">${esc(t.kriter||'')}${t.butce_min||t.butce_max?' · '+esc(tl(t.butce_min))+' – '+esc(tl(t.butce_max)):''}</div></div>
+      <div style="font-size:14px">${esc(talepCumle(t))}</div><div class="alt">${esc(talepBolge(t))}</div></div>
       <div class="sayac">${say||'<span class="alt">ilan yok</span>'}</div></div>`;}).join(''):'<div class="bos">Henüz müşteri dosyası yok.</div>')
     +`<button class="btn fab" id="yeniTalep">+ Yeni müşteri</button>`;
   $('#yeniTalep').onclick=()=>talepForm();
@@ -217,11 +227,9 @@ function dosyaCiz(){
   const l=bs.filter(b=>b.asama===UI.asama).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
   $('#ana').innerHTML=`<div class="blok" style="margin:0 0 8px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><b style="font-size:16px">${esc(t.musteri)}</b> <span class="rozet">${esc(t.durum)}</span>
-      <div class="alt">${esc(t.kriter||'Kriter girilmedi')}</div>
-      <div class="alt">${t.butce_min||t.butce_max?'Bütçe: '+esc(tl(t.butce_min))+' – '+esc(tl(t.butce_max)):''}${(t.detay||{}).odeme?' · '+esc(t.detay.odeme):''}</div>
+      <div style="font-size:14px">${esc(talepCumle(t)||'Kriter girilmedi')}</div>
+      <div class="alt">${esc(talepBolge(t))}${(t.detay||{}).odeme?' · '+esc(t.detay.odeme):''}</div>
       ${(t.detay||{}).tel?`<div class="alt">Tel: <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}
-      ${(t.detay||{}).olmazsa&&t.detay.olmazsa.length?`<div class="alt">Olmazsa olmaz: ${esc(t.detay.olmazsa.concat(t.detay.diger?[t.detay.diger]:[]).join(', '))}</div>`:''}
-      ${(t.detay||{}).hiz||(t.detay||{}).oncelik?`<div class="alt">${esc([t.detay.oncelik,t.detay.sure,t.detay.hiz,t.detay.karar].filter(Boolean).join(' · '))}</div>`:''}
       ${(t.detay||{}).not?`<div class="alt" style="white-space:pre-wrap">${esc(t.detay.not)}</div>`:''}</div>
       <button class="kucuk" id="talepDuz">Düzenle</button></div></div>
     <div class="arac">${ASAMA.map(a=>`<button class="cip ${UI.asama===a?'on':''}" data-asama="${a}">${a} (${bs.filter(b=>b.asama===a).length})</button>`).join('')}</div>
@@ -262,6 +270,22 @@ const MF={
   Arazi:['Müstakil tapu','Kadastral yol','Su','Elektrik','Kuyu / sulama','Düz / az eğimli','Ürün / gelir potansiyeli']}
 };
 const kisaMah=m=>m.replace(/\s*(Mah\.?|Mh\.?)$/,'');
+function talepCumle(t){
+  const D=t.detay||{};
+  const oda=(D.oda||[]).filter(x=>x!=='Fark etmez').join(' veya ');
+  const amac={'Yatırım':'yatırımlık','Oturum':'oturumluk','İkisi de':'oturum/yatırım amaçlı'}[D.amac]||'';
+  const tur=D.tur==='Konut'?'daire':D.tur==='Ticari'?(((D.ctip||[]).filter(x=>x!=='Fark etmez').join('/').toLocaleLowerCase('tr'))||'ticari mülk'):(D.tur||'').toLocaleLowerCase('tr');
+  const c=[oda,amac,tur].filter(Boolean).join(' ');
+  return c?c+' talebi':(t.kriter||'');
+}
+function kisaTL(n){if(!n)return'';n=+n;return n>=1e6?(n/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2})+' M':n.toLocaleString('tr-TR');}
+function talepBolge(t){
+  const D=t.detay||{},m=(D.mahalleler||[]).length;
+  const p=[];
+  if((D.ilceler||[]).length)p.push('Bölge: '+D.ilceler.join('/')+(m?' ('+m+' mahalle)':''));
+  if(t.butce_min||t.butce_max)p.push('Bütçe: '+[kisaTL(t.butce_min),kisaTL(t.butce_max)].filter(Boolean).join('–')+' TL');
+  return p.join(' · ');
+}
 function talepOzet(D){
   const p=[];
   if(D.amac)p.push(D.amac);
@@ -284,7 +308,8 @@ function talepForm(t){
     <label class="alan">Amaç</label>${segH('amac',MF.amac)}
     <label class="alan">Mülk türü</label>${segH('tur',MF.tur)}</div>
    <div class="blok"><h3>Bölge</h3>
-    <label class="alan">İlçe (birden fazla seçilebilir)</label>${segH('ilceler',Object.keys(MAH).sort((a,b)=>a.localeCompare(b,'tr')),true)}
+    <label class="alan">İlçe</label>
+    <details class="acl genis" id="ilceAcl"><summary id="ilceOzet"></summary><div class="panel">${Object.keys(MAH).sort((a,b)=>a.localeCompare(b,'tr')).map(i=>`<label><input type="checkbox" data-ilce="${esc(i)}"${D.ilceler.includes(i)?' checked':''}> ${esc(i)}</label>`).join('')}</div></details>
     <div id="mahAlan"></div>
     <label class="alan">Esneklik</label>${segH('esnek',MF.esnek)}</div>
    <div class="blok"><h3>Bütçe</h3>
@@ -303,13 +328,18 @@ function talepForm(t){
     <label class="alan">Durum<select id="td">${['Aktif','Beklemede','Satış tamamlandı','Müşteri vazgeçti'].map(d=>`<option${t.durum===d?' selected':''}>${d}</option>`).join('')}</select></label>
     <div style="display:flex;gap:8px;margin-top:14px"><button class="btn">Kaydet</button>${t.id?'<button type="button" class="btn tehlike" id="tsil">Dosyayı sil</button>':''}</div></div>
   </form>`);
+  function ozetYaz(){
+    $('#ilceOzet').textContent=(D.ilceler.length?D.ilceler.join(', '):'İlçe seç')+' ▾';
+    const s=$('#mahOzet');if(s)s.textContent=(D.mahalleler.length?D.mahalleler.length+' mahalle: '+D.mahalleler.map(x=>kisaMah(x.split('|')[1])).join(', '):'Tüm mahalleler')+' ▾';
+  }
   function mahCiz(){
-    const f=trk(($('#mahAra')||{}).value||'');
-    const el=$('#mahAlan');
-    if(!D.ilceler.length){el.innerHTML='';return;}
-    el.innerHTML=`<label class="alan">Mahalle (seçilmezse ilçenin tamamı)<input id="mahAra" type="search" placeholder="Mahalle ara" value="${esc(f)}" style="margin-top:4px"></label>`+
-     D.ilceler.map(i=>`<div class="alan" style="margin-top:8px;font-weight:650;color:var(--ana)">${esc(i)}</div><div class="seg" data-k="mahalleler" data-coklu="1">${(MAH[i]||[]).filter(m=>!f||trk(m).includes(f)||D.mahalleler.includes(i+'|'+m)).map(m=>`<button type="button" data-v="${esc(i+'|'+m)}" class="${D.mahalleler.includes(i+'|'+m)?'on':''}">${esc(kisaMah(m))}</button>`).join('')}</div>`).join('');
-    const a=$('#mahAra');a.oninput=()=>{const p=a.selectionStart;mahCiz();const b=$('#mahAra');b.focus();try{b.setSelectionRange(p,p);}catch(e){}};
+    const el=$('#mahAlan');const acik=$('#mahAcl')&&$('#mahAcl').open;
+    if(!D.ilceler.length){el.innerHTML='';ozetYaz();return;}
+    el.innerHTML=`<label class="alan">Mahalle (seçilmezse ilçenin tamamı)</label>
+     <details class="acl genis" id="mahAcl"${acik?' open':''}><summary id="mahOzet"></summary><div class="panel"><input type="search" id="mahAra" placeholder="Mahalle ara">
+     ${D.ilceler.map(i=>`<div class="grup" data-grup="${esc(i)}">${esc(i)}</div>${(MAH[i]||[]).map(m=>`<label data-m="${esc(trk(m))}"><input type="checkbox" data-mah="${esc(i+'|'+m)}"${D.mahalleler.includes(i+'|'+m)?' checked':''}> ${esc(kisaMah(m))}</label>`).join('')}`).join('')}</div></details>`;
+    $('#mahAra').oninput=e=>{const f=trk(e.target.value);el.querySelectorAll('label[data-m]').forEach(l=>{l.style.display=!f||l.dataset.m.includes(f)?'':'none';});};
+    ozetYaz();
   }
   function turCiz(){
     const el=$('#turAlan');const T=D.tur;
@@ -326,6 +356,10 @@ function talepForm(t){
   }
   function yatCiz(){$('#yatAlan').style.display=(D.amac==='Yatırım'||D.amac==='İkisi de')?'':'none';}
   mahCiz();turCiz();yatCiz();
+  $('#tform').addEventListener('change',e=>{const c=e.target;
+    if(c.dataset.ilce){const v=c.dataset.ilce;D.ilceler=D.ilceler.filter(x=>x!==v);if(c.checked)D.ilceler.push(v);D.mahalleler=D.mahalleler.filter(m=>D.ilceler.includes(m.split('|')[0]));mahCiz();}
+    else if(c.dataset.mah){const v=c.dataset.mah;D.mahalleler=D.mahalleler.filter(x=>x!==v);if(c.checked)D.mahalleler.push(v);ozetYaz();}
+  });
   $('#tform').addEventListener('click',e=>{
     const b=e.target.closest('.seg button');if(!b)return;
     const g=b.parentElement,k=g.dataset.k,v=b.dataset.v;
@@ -386,6 +420,7 @@ function formAlan([k,et,tip],g){
   return `<label class="alan">${et}<input data-alan="${k}" ${tip==='sayi'?'inputmode="numeric"':''} value="${esc(v)}"></label>`;
 }
 function ilanAc(id,yenile){
+  if(!yenile)UI.panel='';
   const i=S.ilanlar.find(x=>x.id===id);if(!i)return katmanKapat();
   UI.acik=id;
   const kat=document.getElementById('kat');const kaydir=yenile&&kat?kat.scrollTop:0;
@@ -405,21 +440,16 @@ function ilanAc(id,yenile){
       <div><span class="fiyat" style="font-size:17px">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>
-      <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}</div>
-    </div>
-
-    <div class="blok"><h3>Havuz kategorileri</h3>
-      <div>${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)} <a href="#" data-etsil="${esc(k)}" style="color:var(--uyari);text-decoration:none">×</a></span>`).join('')||'<span class="alt">Havuz dışı</span>'}</div>
-      <div style="display:flex;gap:6px;margin-top:8px"><input id="etYeni" list="etListe" placeholder="Kategori seç veya yaz (örn. Bornova–Buca yatırımlık)" style="flex:1;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px">
-      <datalist id="etListe">${[...new Set(S.ilanlar.flatMap(x=>x.havuz_etiket||[]))].map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
-      <button class="kucuk ana" id="etEkle">Havuza taşı</button></div>
-    </div>
-    <div class="blok"><h3>Müşteri dosyaları</h3>
-      ${bs.length?bs.map(b=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap">
-        <b style="flex:1">${esc(talepAd(b.talep_id))}</b>
-        <select data-bagasama="${b.talep_id}" class="kucuk">${ASAMA.map(a=>`<option${a===b.asama?' selected':''}>${a}</option>`).join('')}</select>
-        <button class="kucuk kir" data-bagsil="${b.talep_id}">Çıkar</button></div>`).join(''):'<div class="alt">Henüz bir müşteri dosyasında değil.</div>'}
-      ${bagliOlmayan.length?`<div style="display:flex;gap:6px;margin-top:8px"><select id="ekleTalep" class="kucuk" style="flex:1">${bagliOlmayan.map(t=>`<option value="${t.id}">${esc(t.musteri)}</option>`).join('')}</select><button class="kucuk ana" id="ekleBtn">Dosyaya ekle</button></div>`:''}
+      <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}
+        <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
+          ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
+        </div></details>
+        <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
+          ${[...new Set(['Havuz',...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
+          <div style="display:flex;gap:4px;margin-top:6px"><input type="text" id="etYeni" placeholder="Yeni kategori"><button class="kucuk ana" id="etEkle">Ekle</button></div>
+        </div></details>
+      </div>
+      ${bs.length||(i.havuz_etiket||[]).length?`<div style="margin-top:8px">${bs.map(b=>`<span class="rozet sari">👤 ${esc(talepAd(b.talep_id))} · ${esc(b.asama)}</span>`).join('')}${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)}</span>`).join('')}</div>`:''}
     </div>
 
     <div class="blok"><h3>İlan sahibi ve arama</h3>
@@ -464,11 +494,12 @@ function ilanAc(id,yenile){
   $('#arama').onclick=e=>{const b=e.target.closest('button');if(b)islem('ilan_guncelle',{id,arama_durumu:b.dataset.arama},'Arama durumu: '+b.dataset.arama);};
   $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
   const etKaydet=async l=>{try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:l});await yukle();ciz();ilanAc(id,true);toast('Kaydedildi');}catch(er){alert('Kaydedilemedi: '+er.message);}};
-  $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(!v)return;etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
-  document.querySelectorAll('[data-etsil]').forEach(a=>a.onclick=ev=>{ev.preventDefault();etKaydet((i.havuz_etiket||[]).filter(k=>k!==a.dataset.etsil));});
-  const eb=$('#ekleBtn');if(eb)eb.onclick=()=>islem('bagla',{talep_id:+$('#ekleTalep').value,ilan_id:id},'Dosyaya eklendi (İlk eleme)');
-  document.querySelectorAll('[data-bagasama]').forEach(s=>s.onchange=()=>asamaDegis(+s.dataset.bagasama,id,s.value));
-  document.querySelectorAll('[data-bagsil]').forEach(b=>b.onclick=()=>{if(confirm('Bu ilan '+talepAd(+b.dataset.bagsil)+' dosyasından çıkarılsın mı?'))islem('bag_sil',{talep_id:+b.dataset.bagsil,ilan_id:id},'Çıkarıldı');});
+  document.querySelectorAll('details.acl[data-panel]').forEach(d=>d.ontoggle=()=>{if(d.open){UI.panel=d.dataset.panel;document.querySelectorAll('details.acl[data-panel]').forEach(x=>{if(x!==d)x.open=false;});}else if(UI.panel===d.dataset.panel)UI.panel='';});
+  document.querySelectorAll('[data-mus]').forEach(c=>c.onchange=()=>{const t=+c.dataset.mus;
+    if(c.checked)islem('bagla',{talep_id:t,ilan_id:id},talepAd(t)+' dosyasına eklendi');
+    else if(confirm('Bu ilan '+talepAd(t)+' dosyasından çıkarılsın mı?'))islem('bag_sil',{talep_id:t,ilan_id:id},'Çıkarıldı');else c.checked=true;});
+  document.querySelectorAll('[data-et]').forEach(c=>c.onchange=()=>{const k=c.dataset.et,l=(i.havuz_etiket||[]).filter(x=>x!==k);if(c.checked)l.push(k);etKaydet(l);});
+  $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(v)etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
   $('#notEkle').onclick=()=>{const m=$('#notm').value.trim();if(!m)return;islem('not_ekle',{ilan_id:id,talep_id:$('#nott').value,metin:m},'Not eklendi');};
   $('#durumBtn').onclick=()=>islem('ilan_guncelle',{id,durum:i.durum==='pasif'?'aktif':'pasif'},'Güncellendi');
   $('#ilanSil').onclick=async()=>{if(confirm('Bu ilan tamamen silinsin mi? (Tüm dosyalardan ve notlarıyla birlikte)')){await islem('ilan_sil',{id},'Silindi');katmanKapat();}};

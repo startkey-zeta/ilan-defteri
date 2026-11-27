@@ -74,6 +74,9 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .acl-btn.dolu{border-color:var(--vurgu);background:#eef5f1}
 .modal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 10px}
 .modal[hidden]{display:none}
+.blok.sahip{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.blok.sahip input{flex:1 1 160px;min-width:0;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.blok.sahip a.kucuk{text-decoration:none;color:var(--vurgu)}
 .mkutu{background:#fff;border-radius:12px;padding:14px;width:min(640px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3)}
 .mbas{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:var(--ana);font-size:16px}
 .katman .kbas{z-index:12}
@@ -451,21 +454,21 @@ function ilanAc(id,yenile){
         <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
           ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
         </div></details>
-        <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>
         <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
           ${[...new Set(['Havuz',...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
           <div style="display:flex;gap:4px;margin-top:6px"><input type="text" id="etYeni" placeholder="Yeni kategori"><button class="kucuk ana" id="etEkle">Ekle</button></div>
         </div></details>
+        <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>
+        <button type="button" class="acl-btn${notlar.length?' dolu':''}" id="notAc">📝 Notlar (${notlar.length})</button>
       </div>
       ${bs.length||(i.havuz_etiket||[]).length?`<div style="margin-top:8px">${bs.map(b=>`<span class="rozet sari">👤 ${esc(talepAd(b.talep_id))} · ${esc(b.asama)}</span>`).join('')}${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)}</span>`).join('')}</div>`:''}
     </div>
 
-    <div class="blok"><h3>İlan sahibi ve arama</h3>
-      <div>${(i.telefonlar||[]).map(t=>`<a class="tel" href="tel:${esc(String(t).replace(/[^\d+]/g,''))}">☎ ${esc(t)}</a>`).join('')||'<span class="alt">Telefon yok</span>'}</div>
-      <div class="seg" id="arama">${ARAMA.map(a=>`<button type="button" class="${(i.arama_durumu||'Aranmadı')===a?'on':''}" data-arama="${a}">${a}</button>`).join('')}</div>
-      <div class="ikili"><label class="alan">İlan sahibi / danışman<input id="sahip" value="${esc(i.ilan_sahibi||'')}"></label>
-      <label class="alan">Telefonlar (virgülle)<input id="tels" inputmode="tel" value="${esc((i.telefonlar||[]).join(', '))}"></label></div>
-      <button class="kucuk" id="sahipKaydet" style="margin-top:8px">Kişi bilgisini kaydet</button>
+    <div class="blok sahip"><span class="alt" style="white-space:nowrap">İlan sahibi</span>
+      <input id="sahip" placeholder="Ad soyad / ofis" value="${esc(i.ilan_sahibi||'')}">
+      <input id="tels" inputmode="tel" placeholder="Telefon (virgülle)" value="${esc((i.telefonlar||[]).join(', '))}">
+      ${(i.telefonlar||[]).slice(0,2).map(t=>`<a class="kucuk" href="tel:${esc(String(t).replace(/[^\d+]/g,''))}" title="Ara">☎</a>`).join('')}
+      <button class="kucuk" id="sahipKaydet">Kaydet</button>
     </div>
 
     <div class="modal" id="gorModal" hidden><div class="mkutu">
@@ -475,13 +478,14 @@ function ilanAc(id,yenile){
       <button class="btn" style="margin-top:12px;width:100%">Görüşmeyi kaydet</button></form>
     </div></div>
 
-    <div class="blok notlar"><h3>Notlar (${notlar.length})</h3>
+    <div class="modal" id="notModal" hidden><div class="mkutu notlar">
+      <div class="mbas"><b>Notlar (${notlar.length})</b><button type="button" class="kucuk" id="notKapat">✕</button></div>
       ${notlar.map(n=>`<div class="n"><b>${esc(n.yazan||'')}</b> <span class="alt">${esc(tarih(n.tarih))}${n.talep_id?' · '+esc(talepAd(n.talep_id)):''}${n.sonuc?' · '+esc(n.sonuc):''}</span><div>${esc(n.metin||'')}</div></div>`).join('')}
       <label class="alan">Yeni not<textarea id="notm" rows="2"></textarea></label>
       <div style="display:flex;gap:6px;margin-top:6px">
         <select id="nott" class="kucuk" style="flex:1"><option value="">Genel</option>${bs.map(b=>`<option value="${b.talep_id}">${esc(talepAd(b.talep_id))} için</option>`).join('')}</select>
         <button class="kucuk ana" id="notEkle">Not ekle</button></div>
-    </div>
+    </div></div>
 
     ${bilgi.length?`<div class="blok"><h3>Bilgiler</h3><div class="izgara">${bilgi.map(([a,b])=>`<div><span>${esc(a)}:</span> ${esc(b)}</div>`).join('')}</div>
       ${i.aciklama?`<details style="margin-top:8px"><summary>İlan açıklaması</summary><div class="aciklama">${esc(i.aciklama)}</div></details>`:''}</div>`:''}
@@ -500,9 +504,11 @@ function ilanAc(id,yenile){
     FORM.forEach(([k,,tip])=>{if(Array.isArray(tip)){const b=gform.querySelector(`.seg[data-alan="${k}"] button.on`);v[k]=b?b.dataset.v:null;}
       else{const el=gform.querySelector(`[data-alan="${k}"]`);let x=el.value.trim();if(tip==='sayi')x=x.replace(/[^\d]/g,'');v[k]=x||null;}});
     islem('ilan_guncelle',{id,gorusme:v},'Görüşme kaydedildi');};
-  $('#arama').onclick=e=>{const b=e.target.closest('button');if(b)islem('ilan_guncelle',{id,arama_durumu:b.dataset.arama},'Arama durumu: '+b.dataset.arama);};
   $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
   const etKaydet=async l=>{try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:l});await yukle();ciz();ilanAc(id,true);toast('Kaydedildi');}catch(er){alert('Kaydedilemedi: '+er.message);}};
+  $('#notAc').onclick=()=>{$('#notModal').hidden=false;document.querySelectorAll('details.acl[data-panel]').forEach(x=>x.open=false);};
+  $('#notKapat').onclick=()=>{$('#notModal').hidden=true;};
+  $('#notModal').onclick=e=>{if(e.target.id==='notModal')$('#notModal').hidden=true;};
   $('#gorAc').onclick=()=>{$('#gorModal').hidden=false;document.querySelectorAll('details.acl[data-panel]').forEach(x=>x.open=false);};
   $('#gorKapat').onclick=()=>{$('#gorModal').hidden=true;};
   $('#gorModal').onclick=e=>{if(e.target.id==='gorModal')$('#gorModal').hidden=true;};

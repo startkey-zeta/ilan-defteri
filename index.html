@@ -14,6 +14,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--ana);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 0}
 .ust{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.sepetbtn{position:relative;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:10px;padding:5px 12px;font-size:15px;cursor:pointer;font-family:inherit}
+.sepetbtn.on{background:#fff;color:var(--ana)}
+.sepetbtn b{position:absolute;top:-7px;right:-7px;background:#e0a100;color:#14322b;border-radius:999px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
 .ust h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
 .ust small{opacity:.75}
 .sekmeler{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
@@ -102,7 +105,7 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 </head>
 <body>
 <header id="hdr" hidden>
-  <div class="ust"><h1>İlan Defteri</h1><small id="kimim"></small></div>
+  <div class="ust"><h1>İlan Defteri</h1><div style="display:flex;align-items:center;gap:12px"><button id="sepetBtn" class="sepetbtn" hidden></button><small id="kimim"></small></div></div>
   <nav class="sekmeler" id="sekmeler"></nav>
 </header>
 <main id="ana"></main>
@@ -194,6 +197,9 @@ function sekmeCiz(){
 }
 function ciz(){
   $('#hdr').hidden=false;$('#kimim').textContent=AY.kim;sekmeCiz();
+  const sb=$('#sepetBtn'),st=UI.sekme==='dosya'&&S.talepler.find(x=>x.id===UI.talep);
+  if(st){const n=S.baglar.filter(b=>b.talep_id===st.id&&b.asama==='Sepet').length;sb.hidden=false;sb.className='sepetbtn'+(UI.asama==='Sepet'?' on':'');sb.innerHTML='🛒 Sepet'+(n?`<b>${n}</b>`:'');sb.onclick=()=>{UI.asama=UI.asama==='Sepet'?'Atananlar':'Sepet';ciz();window.scrollTo(0,0);};}
+  else sb.hidden=true;
   if(UI.sekme==='havuz')havuzCiz();else if(UI.sekme==='musteriler')musterilerCiz();else dosyaCiz();
 }
 function havuzCiz(){
@@ -244,7 +250,8 @@ function dosyaCiz(){
       ${(t.detay||{}).tel?`<div class="alt">Tel: <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}
       ${(t.detay||{}).not?`<div class="alt" style="white-space:pre-wrap">${esc(t.detay.not)}</div>`:''}</div>
       <button class="kucuk" id="talepDuz">Düzenle</button></div></div>
-    <div class="arac">${ASAMA.map(a=>`<button class="cip ${UI.asama===a?'on':''}" data-asama="${a}">${ASAD[a]} (${bs.filter(b=>b.asama===a).length})</button>`).join('')}</div>
+    ${UI.asama==='Sepet'?`<div class="arac" style="align-items:center"><button class="cip" data-asama="Atananlar">← Atananlar</button><b style="font-size:16px;color:var(--ana)">🛒 ${esc(t.musteri)} · Sepet (${l.length})</b></div>`:
+    `<div class="arac">${ASAMA.filter(a=>a!=='Sepet').map(a=>`<button class="cip ${UI.asama===a?'on':''}" data-asama="${a}">${ASAD[a]} (${bs.filter(b=>b.asama===a).length})</button>`).join('')}</div>`}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?l.map(({b,i})=>{
       const k=ASAMA.indexOf(b.asama);

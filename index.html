@@ -181,13 +181,13 @@ function girisCiz(hata){
     <h2 style="margin:0 0 6px;color:var(--ana)">İlan Defteri</h2>
     <p class="alt" style="margin:0 0 10px">Bu cihazda bir kez girilir.</p>
     ${hata?`<div class="uyari" style="margin:0 0 8px">${esc(hata)}</div>`:''}
-    <label class="alan">Kim?<select id="gkim"><option${AY.kim==='Meltem'?' selected':''}>Meltem</option><option${AY.kim==='Sinan'?' selected':''}>Sinan</option></select></label>
+
     <label class="alan">Gizli kelime<input id="gk" type="password" autocomplete="off" value="${esc(AY.k)}"></label>
     <label class="alan">API anahtarı (sb_publishable_…)<input id="ga" autocomplete="off" value="${esc(AY.a)}"></label>
     <button class="btn" style="width:100%;margin-top:14px">Giriş</button></form>`;
   $('#gform').onsubmit=async e=>{e.preventDefault();
-    AY={kim:$('#gkim').value,k:$('#gk').value.trim(),a:$('#ga').value.trim()};
-    try{await yukle();try{localStorage.setItem('ilandefteri_ayar',JSON.stringify(AY))}catch(x){}basla();}
+    AY={kim:'',k:$('#gk').value.trim(),a:$('#ga').value.trim()};
+    try{AY.kim=await rpc('kim_ben',{p_anahtar:AY.k});if(!AY.kim)throw new Error('Gizli kelime tanınmadı');await yukle();try{localStorage.setItem('ilandefteri_ayar',JSON.stringify(AY))}catch(x){}basla();}
     catch(x){girisCiz('Giriş olmadı: '+x.message);}
   };
 }
@@ -728,6 +728,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#katman').innerH
 
 async function basla(){
   $('#ana').innerHTML='<div class="bos">Yükleniyor…</div>';
+  try{const k=await rpc('kim_ben',{p_anahtar:AY.k});if(k&&k!==AY.kim){AY.kim=k;try{localStorage.setItem('ilandefteri_ayar',JSON.stringify(AY))}catch(x){}}}catch(e){}
   try{await yukle();ciz();}catch(e){girisCiz('Bağlantı olmadı: '+e.message);}
   clearInterval(basla.z);basla.z=setInterval(async()=>{if(document.hidden||UI.acik||document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;try{await yukle();ciz();}catch(e){}},60000);
 }

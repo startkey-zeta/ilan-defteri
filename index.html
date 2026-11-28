@@ -62,9 +62,9 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .dbas-ad{font-size:20px;font-weight:700}
 .dbas-butce{display:inline-block;background:#fff;color:var(--m);font-weight:800;font-size:17px;border-radius:8px;padding:2px 10px;margin:6px 0}
 .dbas-butce small{font-weight:500;color:var(--soft)}
-.ptablo{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 18px}
-.ptablo div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eef1ef;font-size:14px}
-.ptablo span{color:var(--soft)}.ptablo b{font-weight:600;text-align:right}
+.ptablo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 32px}
+.ptablo div{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid #eef1ef;font-size:14px}
+.ptablo span{color:var(--soft)}.ptablo b{font-weight:600;text-align:left}
 .ozg{margin-top:10px}.ozg>summary{cursor:pointer;font-weight:650;color:var(--ana);padding:4px 0}
 .ozl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ozl span{font-size:12.5px;background:#eef5f1;color:#1f5a45;border-radius:999px;padding:3px 10px}
 .tcler{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tc{font-size:12.5px;background:#f1f4f2;border-radius:8px;padding:3px 8px;color:var(--ink)}
@@ -290,7 +290,7 @@ function listeOzet(K){
   if(K.m2_min)p.push('min '+K.m2_min+' m²');
   return p.join(' · ')||'Kriter yok';
 }
-function listeIlanlari(L){return S.ilanlar.filter(i=>havuzda(i)&&aktifIlan(i)).map(i=>({i,ek:eslesir(i,L.kriter||{})})).filter(x=>x.ek);}
+function listeIlanlari(L){return S.ilanlar.filter(i=>havuzda(i)&&aktifIlan(i)).map(i=>({i,ek:(i.havuz_etiket||[]).includes(L.ad)?[]:eslesir(i,L.kriter||{})})).filter(x=>x.ek);}
 function havuzCiz(){
   const q=trk(UI.ara);
   const H=S.ilanlar.filter(havuzda);
@@ -623,7 +623,7 @@ function ilanAc(id,yenile){
           ${(i.havuz_etiket||[]).length?`<label style="border-top:1px solid var(--line);margin-top:4px"><input type="checkbox" id="havuzKalsin"> Havuzda da kalsın</label>`:''}
         </div></details>
         <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
-          ${[...new Set(['Havuz',...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
+          ${[...new Set(['Havuz',...(S.listeler||[]).map(L=>L.ad),...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
           <div style="display:flex;gap:4px;margin-top:6px"><input type="text" id="etYeni" placeholder="Yeni kategori"><button class="kucuk ana" id="etEkle">Ekle</button></div>
         </div></details>
         <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>
@@ -662,7 +662,7 @@ function ilanAc(id,yenile){
       if(!satir.length&&!A.gruplar.length&&!A.metin)return '';
       return `<div class="blok"><h3>İlan detayları</h3>
         ${satir.length?`<div class="ptablo">${satir.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`:''}
-        ${A.gruplar.map(([g,l])=>`<details class="ozg"${['İç Özellikler','Dış Özellikler','Cephe','Manzara'].includes(g)?' open':''}><summary>${esc(g)} <span class="alt">(${l.length})</span></summary><div class="ozl">${l.map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div></details>`).join('')}
+        ${''&&A.gruplar.map(([g,l])=>`<details class="ozg"${['İç Özellikler','Dış Özellikler','Cephe','Manzara'].includes(g)?' open':''}><summary>${esc(g)} <span class="alt">(${l.length})</span></summary><div class="ozl">${l.map(x=>`<span>✓ ${esc(x)}</span>`).join('')}</div></details>`).join('')}
         ${A.metin?`<details class="ozg"><summary>İlan açıklaması</summary><div class="aciklama">${esc(A.metin)}</div></details>`:''}
       </div>`;})()}
 

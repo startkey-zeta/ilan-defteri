@@ -574,14 +574,16 @@ function ilanAc(id,yenile){
   const notlar=S.notlar.filter(n=>n.ilan_id===id);
   const portal=i.url&&!/revy\.com\.tr/.test(i.url)?i.url:'';
   const det=Object.assign({},i.detaylar||{});
-  const bilgi=[['İşlem',i.islem],['Emlak türü',i.emlak_turu],['Oda',i.oda],['m²',i.m2],['Kat',i.kat],['İlan tarihi',tarih(i.ilan_tarihi)],['Kalkış',tarih(i.kalkis_tarihi)],['Ofis',i.ofis],['Sahiplik',i.ilan_sahipligi]].concat(Object.entries(det)).filter(x=>x[1]);
+  const bilgi=Object.entries(det).filter(([k,v])=>v&&!['Kimden','İlan Sahipliği','Oda Sayısı','Kat','Bulunduğu Kat','Emlak Tipi'].includes(k));
+  const gun=(()=>{if(!i.ilan_tarihi)return '';const b=new Date(i.ilan_tarihi),s=i.kalkis_tarihi?new Date(i.kalkis_tarihi):new Date();const g=Math.max(0,Math.round((s-b)/864e5));return i.kalkis_tarihi||i.durum==='pasif'?`${tarih(i.ilan_tarihi)} – ${tarih(i.kalkis_tarihi)||'?'} · ${g} gün yayında kaldı`:`${tarih(i.ilan_tarihi)} tarihinden beri · ${g} gündür yayında`;})();
   const bagliOlmayan=S.talepler.filter(t=>t.durum==='Aktif'&&!bs.some(b=>b.talep_id===t.id));
   katmanAc(adi(i),`
     <div class="galeri" id="gal">${fotolar.length?fotolar.map(f=>`<img loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="">`).join(''):'<div class="yok">Fotoğraf yok</div>'}</div>
     ${kapali(i)?'<div class="uyari">Paylaşıma kapalı — müşteriye önerilemez.</div>':''}
     <div class="blok">
       <div style="font-weight:650">${esc(adi(i))}</div>
-      <div><span class="fiyat" style="font-size:17px">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
+      <div><span class="fiyat" style="font-size:17px">${esc(tl(i.fiyat))}</span> <span class="alt">${esc([[i.islem&&i.islem.toLocaleLowerCase('tr').replace(/^./,c=>c.toLocaleUpperCase('tr')),i.emlak_turu].filter(Boolean).join(' '),ozet(i)].filter(Boolean).join(' · '))}</span></div>
+      ${gun?`<div class="alt">📅 ${esc(gun)}</div>`:''}
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>
       <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}
@@ -604,6 +606,7 @@ function ilanAc(id,yenile){
       <input id="tels" inputmode="tel" placeholder="Telefon (virgülle)" value="${esc((i.telefonlar||[]).join(', '))}">
       ${(i.telefonlar||[]).slice(0,2).map(t=>`<a class="kucuk" href="tel:${esc(String(t).replace(/[^\d+]/g,''))}" title="Ara">☎</a>`).join('')}
       <button class="kucuk" id="sahipKaydet">Kaydet</button>
+      ${i.ofis||i.ilan_sahipligi?`<div class="alt" style="flex-basis:100%;padding-left:2px">🏢 ${esc([i.ofis,i.ilan_sahipligi].filter(Boolean).join(' · '))}</div>`:''}
     </div>
 
     <div class="modal" id="gorModal" hidden><div class="mkutu">
@@ -622,7 +625,7 @@ function ilanAc(id,yenile){
         <button class="kucuk ana" id="notEkle">Not ekle</button></div>
     </div></div>
 
-    ${bilgi.length?`<div class="blok"><h3>Bilgiler</h3><div class="izgara">${bilgi.map(([a,b])=>`<div><span>${esc(a)}:</span> ${esc(b)}</div>`).join('')}</div>
+    ${bilgi.length||i.aciklama?`<div class="blok">${bilgi.length?`<h3>Detaylar</h3><div class="izgara">${bilgi.map(([a,b])=>`<div><span>${esc(a)}:</span> ${esc(b)}</div>`).join('')}</div>`:''}
       ${i.aciklama?`<details style="margin-top:8px"><summary>İlan açıklaması</summary><div class="aciklama">${esc(i.aciklama)}</div></details>`:''}</div>`:''}
 
     <div style="display:flex;gap:8px;margin:10px">

@@ -187,6 +187,9 @@ function girisCiz(hata){
 }
 
 /* ---------- yardımcılar ---------- */
+function fotoAnahtar(u){var f=String(u).split('?')[0].split('#')[0].split('/').pop().toLowerCase();return f.replace(/^(?:l?thmb|thumb|x\d+|big|small|medium|large|mini)_/,'').replace(/[-_](?:thumb|thmb|small|medium|large|\d+x\d+)(?=\.)/,'');}
+function kucukMu(u){return /thmb|thumb|small|mini|\/\d{2,3}x\d{2,3}\//i.test(String(u));}
+function fotoTekil(l){var m={},o=[];(l||[]).forEach(function(u){if(!u)return;var k=fotoAnahtar(u);if(m[k]===undefined){m[k]=o.length;o.push(u);}else if(kucukMu(o[m[k]])&&!kucukMu(u)){o[m[k]]=u;}});return o;}
 const kapak=i=>(i.fotolar&&i.fotolar[0])||i.foto_url||'';
 const kapali=i=>(i.gorusme||{}).paylasim==='Kapalı';
 const baglari=id=>S.baglar.filter(b=>b.ilan_id===id);
@@ -565,7 +568,7 @@ function ilanAc(id,yenile){
   const i=S.ilanlar.find(x=>x.id===id);if(!i)return katmanKapat();
   UI.acik=id;
   const kat=document.getElementById('kat');const kaydir=yenile&&kat?kat.scrollTop:0;
-  const fotolar=(i.fotolar&&i.fotolar.length?i.fotolar:(i.foto_url?[i.foto_url]:[]));
+  const fotolar=fotoTekil(i.fotolar&&i.fotolar.length?i.fotolar:(i.foto_url?[i.foto_url]:[]));
   const g=i.gorusme||{};
   const bs=baglari(id);
   const notlar=S.notlar.filter(n=>n.ilan_id===id);

@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>İlan Defteri</title>
 <style>
-:root{--bg:#f3f4f2;--card:#fff;--ink:#16201d;--soft:#5c6b66;--line:#dde3e0;--ana:#14322b;--vurgu:#1f7a5c;--uyari:#b4232c;--sari:#a86a00;--r:12px}
+:root{--bg:#eef2f0;--card:#fff;--ink:#16201d;--soft:#5c6b66;--line:#dde3e0;--ana:#14322b;--vurgu:#1f7a5c;--uyari:#b4232c;--sari:#a86a00;--r:12px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -46,6 +46,22 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .btn.ikincil{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn.tehlike{background:#fff;color:var(--uyari);border:1px solid #f0c8cb}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:70px}
+.mkart{background:#fff;border-radius:14px;padding:14px 14px 12px;cursor:pointer;border-top:5px solid var(--m);box-shadow:0 2px 10px rgba(20,50,43,.08);transition:transform .12s}
+.mkart:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,50,43,.14)}
+.mkart.pasif{opacity:.6}
+.mk-ust{display:flex;justify-content:space-between;align-items:center;gap:6px}.mk-ust b{font-size:17px;color:var(--m)}
+.mk-butce{display:inline-block;margin-top:6px;background:var(--m);color:#fff;font-weight:700;border-radius:8px;padding:3px 10px;font-size:15px}
+.mk-cumle{margin-top:8px;font-size:14px}.mk-bolge{margin-top:4px;font-size:13px;color:var(--soft)}
+.mk-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.mk-kpi div{background:color-mix(in srgb,var(--m) 10%,#fff);border-radius:10px;padding:6px 4px;text-align:center}
+.mk-kpi b{display:block;font-size:20px;color:var(--m);line-height:1.1}.mk-kpi span{font-size:11.5px;color:var(--soft)}
+.dbas{background:linear-gradient(135deg,var(--m),color-mix(in srgb,var(--m) 70%,#000));color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.dbas .alt,.dbas a{color:rgba(255,255,255,.85)}
+.dbas-ic{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.dbas-ad{font-size:20px;font-weight:700}
+.dbas-butce{display:inline-block;background:#fff;color:var(--m);font-weight:800;font-size:17px;border-radius:8px;padding:2px 10px;margin:6px 0}
+.dbas-butce small{font-weight:500;color:var(--soft)}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;cursor:pointer}
 .mrow b{font-size:15px}
 .sayac{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -90,6 +106,7 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .acl .panel label{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;font-size:14px;color:var(--ink);cursor:pointer;margin:0}
 .acl .panel label:hover{background:#f1f4f2}
 .acl .grup{font-size:12px;font-weight:700;color:var(--ana);padding:8px 8px 2px}
+.acl .tamam{position:sticky;bottom:0;width:100%;margin-top:6px}
 .acl.genis{display:block;margin-top:4px}.acl.genis>summary{font-size:15px;color:var(--ink);padding:10px 12px;border-radius:10px}.acl.genis .panel{right:0}
 .acl .panel input[type=search],.acl .panel input[type=text]{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:4px}
 .linkler a{font-size:13px;color:var(--vurgu);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
@@ -105,7 +122,7 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 </head>
 <body>
 <header id="hdr" hidden>
-  <div class="ust"><h1>İlan Defteri</h1><div style="display:flex;align-items:center;gap:12px"><button id="sepetBtn" class="sepetbtn" hidden></button><small id="kimim"></small></div></div>
+  <div class="ust"><h1>İlan Defteri</h1><div style="display:flex;align-items:center;gap:12px"><button id="sepetBtn" class="sepetbtn" hidden></button><button id="oneriBtn" class="sepetbtn" hidden></button><small id="kimim"></small></div></div>
   <nav class="sekmeler" id="sekmeler"></nav>
 </header>
 <main id="ana"></main>
@@ -197,9 +214,13 @@ function sekmeCiz(){
 }
 function ciz(){
   $('#hdr').hidden=false;$('#kimim').textContent=AY.kim;sekmeCiz();
-  const sb=$('#sepetBtn'),st=UI.sekme==='dosya'&&S.talepler.find(x=>x.id===UI.talep);
-  if(st){const n=S.baglar.filter(b=>b.talep_id===st.id&&b.asama==='Sepet').length;sb.hidden=false;sb.className='sepetbtn'+(UI.asama==='Sepet'?' on':'');sb.innerHTML='🛒 Sepet'+(n?`<b>${n}</b>`:'');sb.onclick=()=>{UI.asama=UI.asama==='Sepet'?'Atananlar':'Sepet';ciz();window.scrollTo(0,0);};}
-  else sb.hidden=true;
+  const st=UI.sekme==='dosya'&&S.talepler.find(x=>x.id===UI.talep);
+  [['#sepetBtn','Sepet','🛒 Sepet',['Sepet']],['#oneriBtn','Öneri','⭐ Öneri',['Öneri','Sunum']]].forEach(([sel,g,yazi,as])=>{
+    const el=$(sel);if(!st){el.hidden=true;return;}
+    const n=S.baglar.filter(b=>b.talep_id===st.id&&as.includes(b.asama)).length;
+    el.hidden=false;el.className='sepetbtn'+(UI.asama===g?' on':'');el.innerHTML=yazi+(n?`<b>${n}</b>`:'');
+    el.onclick=()=>{UI.asama=UI.asama===g?'Atananlar':g;ciz();window.scrollTo(0,0);};
+  });
   if(UI.sekme==='havuz')havuzCiz();else if(UI.sekme==='musteriler')musterilerCiz();else dosyaCiz();
 }
 function havuzCiz(){
@@ -227,41 +248,50 @@ function havuzCiz(){
     ${l.length?l.map(i=>kart(i)).join(''):'<div class="bos">Kayıt yok.</div>'}`;
   const a=$('#ara');a.oninput=()=>{UI.ara=a.value;const p=a.selectionStart;havuzCiz();const b=$('#ara');b.focus();b.setSelectionRange(p,p);};
 }
+const RENK=['#1f7a5c','#2d5fa8','#c2582b','#7a3fa8','#b08400','#16879a','#b4365f'];
+const renk=t=>RENK[(t.id||0)%RENK.length];
+function butceYazi(t){return t.butce_min||t.butce_max?[kisaTL(t.butce_min),kisaTL(t.butce_max)].filter(Boolean).join(' – ')+' TL':'';}
 function musterilerCiz(){
   const sira=t=>t.durum==='Aktif'?0:t.durum==='Beklemede'?1:2;
   const l=[...S.talepler].sort((a,b)=>sira(a)-sira(b)||b.id-a.id);
-  $('#ana').innerHTML=(l.length?l.map(t=>{
+  $('#ana').innerHTML=(l.length?`<div class="mgrid">${l.map(t=>{
     const bs=S.baglar.filter(b=>b.talep_id===t.id);
-    const say=ASAMA.slice(0,4).map(a=>{const n=bs.filter(b=>b.asama===a).length;return n?`<span class="rozet">${ASAD[a]}: ${n}</span>`:''}).join('');
-    return `<div class="mrow" data-talep="${t.id}"><div><b>${esc(t.musteri)}</b> <span class="rozet ${t.durum==='Aktif'?'':'gri'}">${esc(t.durum)}</span>
-      <div style="font-size:14px">${esc(talepCumle(t))}</div><div class="alt">${esc(talepBolge(t))}</div></div>
-      <div class="sayac">${say||'<span class="alt">ilan yok</span>'}</div></div>`;}).join(''):'<div class="bos">Henüz müşteri dosyası yok.</div>')
+    const n=a=>bs.filter(b=>a.includes(b.asama)).length;
+    const D=t.detay||{};
+    return `<div class="mkart${t.durum==='Aktif'?'':' pasif'}" data-talep="${t.id}" style="--m:${renk(t)}">
+      <div class="mk-ust"><b>${esc(t.musteri)}</b>${t.durum!=='Aktif'?`<span class="rozet gri">${esc(t.durum)}</span>`:''}</div>
+      ${butceYazi(t)?`<div class="mk-butce">${esc(butceYazi(t))}</div>`:''}
+      <div class="mk-cumle">${esc(talepCumle(t)||'Kriter girilmedi')}</div>
+      ${(D.ilceler||[]).length?`<div class="mk-bolge">📍 ${esc(D.ilceler.join(' / '))}</div>`:''}
+      <div class="mk-kpi"><div><b>${n(['Atananlar'])}</b><span>Liste</span></div><div><b>${n(['Sepet'])}</b><span>🛒 Sepet</span></div><div><b>${n(['Öneri','Sunum'])}</b><span>⭐ Öneri</span></div></div>
+    </div>`;}).join('')}</div>`:'<div class="bos">Henüz müşteri dosyası yok.</div>')
     +`<button class="btn fab" id="yeniTalep">+ Yeni müşteri</button>`;
   $('#yeniTalep').onclick=()=>talepForm();
 }
+const GORUNUM={Atananlar:{bas:'İlanlar',asamalar:['Atananlar']},Sepet:{bas:'🛒 Sepet',asamalar:['Sepet']},'Öneri':{bas:'⭐ Öneri listesi',asamalar:['Öneri','Sunum']}};
 function dosyaCiz(){
   const t=S.talepler.find(x=>x.id===UI.talep);if(!t){UI.sekme='musteriler';return ciz();}
+  if(!GORUNUM[UI.asama])UI.asama='Atananlar';
+  const G=GORUNUM[UI.asama];
   const bs=S.baglar.filter(b=>b.talep_id===t.id);
-  const l=bs.filter(b=>b.asama===UI.asama).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
-  $('#ana').innerHTML=`<div class="blok" style="margin:0 0 8px">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><b style="font-size:16px">${esc(t.musteri)}</b> <span class="rozet">${esc(t.durum)}</span>
-      <div style="font-size:14px">${esc(talepCumle(t)||'Kriter girilmedi')}</div>
-      <div class="alt">${esc(talepBolge(t))}${(t.detay||{}).odeme?' · '+esc(t.detay.odeme):''}</div>
-      ${(t.detay||{}).tel?`<div class="alt">Tel: <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}
-      ${(t.detay||{}).not?`<div class="alt" style="white-space:pre-wrap">${esc(t.detay.not)}</div>`:''}</div>
+  const l=bs.filter(b=>G.asamalar.includes(b.asama)).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
+  const dg=(id,hedef,yazi,cls)=>`<button class="kucuk ${cls||''}" data-ileri="${id}" data-hedef="${hedef}">${yazi}</button>`;
+  $('#ana').innerHTML=`<div class="dbas" style="--m:${renk(t)}">
+      <div class="dbas-ic"><div><div class="dbas-ad">${esc(t.musteri)}${t.durum!=='Aktif'?` <span class="rozet gri">${esc(t.durum)}</span>`:''}</div>
+      ${butceYazi(t)?`<div class="dbas-butce">${esc(butceYazi(t))}${(t.detay||{}).odeme?` <small>· ${esc(t.detay.odeme)}</small>`:''}</div>`:''}
+      <div>${esc(talepCumle(t)||'Kriter girilmedi')}</div>
+      ${((t.detay||{}).ilceler||[]).length?`<div class="alt">📍 ${esc(talepBolge(t).replace(/ · Bütçe.*$/,'').replace(/^Bölge: /,''))}</div>`:''}
+      ${(t.detay||{}).tel?`<div class="alt">☎ <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}</div>
       <button class="kucuk" id="talepDuz">Düzenle</button></div></div>
-    ${UI.asama==='Sepet'?`<div class="arac" style="align-items:center"><button class="cip" data-asama="Atananlar">← Atananlar</button><b style="font-size:16px;color:var(--ana)">🛒 ${esc(t.musteri)} · Sepet (${l.length})</b></div>`:
-    `<div class="arac">${ASAMA.filter(a=>a!=='Sepet').map(a=>`<button class="cip ${UI.asama===a?'on':''}" data-asama="${a}">${ASAD[a]} (${bs.filter(b=>b.asama===a).length})</button>`).join('')}</div>`}
-    ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
+    <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${l.length})</b></div>
+    ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?l.map(({b,i})=>{
-      const k=ASAMA.indexOf(b.asama);
-      const sag=`<div class="dugmeler">
-        ${k<3?`<button class="kucuk ana" data-ileri="${i.id}">${ILERI[b.asama]}</button>`:''}${b.asama==='Sepet'?`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`:''}
-        ${k>0&&k<4?`<button class="kucuk" data-geri="${i.id}">← ${ASAD[ASAMA[k-1]]}</button>`:''}
-        ${k<4?`<button class="kucuk kir" data-ele="${i.id}">Ele</button>`:`<button class="kucuk" data-geri="${i.id}">Geri al</button>`}
-      </div>`;
-      return kart(i,sag)+(b.neden?`<div class="alt" style="margin:-6px 0 8px 8px">Neden: ${esc(b.neden)}</div>`:'');
-    }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Atananlar listesinden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Atananlar'?'Henüz atanmış ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.':'Bu listede ilan yok.'}</div>`}`;
+      let s='';
+      if(b.asama==='Atananlar')s=dg(i.id,'Sepet','🛒 Sepete at','ana')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
+      else if(b.asama==='Sepet')s=dg(i.id,'Öneri','⭐ Öneriye aktar','ana')+dg(i.id,'Atananlar','← Listeye')+`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`;
+      else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
+      return kart(i,`<div class="dugmeler">${s}</div>`);
+    }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
   if($('#hepsiSec'))$('#hepsiSec').onclick=()=>document.querySelectorAll('[data-secim]').forEach(c=>c.checked=true);
   if($('#topluOneri'))$('#topluOneri').onclick=async()=>{
@@ -336,7 +366,7 @@ function talepForm(t){
     <label class="alan">Mülk türü</label>${segH('tur',MF.tur)}</div>
    <div class="blok"><h3>Bölge</h3>
     <label class="alan">İlçe</label>
-    <details class="acl genis" id="ilceAcl"><summary id="ilceOzet"></summary><div class="panel">${Object.keys(MAH).sort((a,b)=>a.localeCompare(b,'tr')).map(i=>`<label><input type="checkbox" data-ilce="${esc(i)}"${D.ilceler.includes(i)?' checked':''}> ${esc(i)}</label>`).join('')}</div></details>
+    <details class="acl genis" id="ilceAcl"><summary id="ilceOzet"></summary><div class="panel">${Object.keys(MAH).sort((a,b)=>a.localeCompare(b,'tr')).map(i=>`<label><input type="checkbox" data-ilce="${esc(i)}"${D.ilceler.includes(i)?' checked':''}> ${esc(i)}</label>`).join('')}<button type="button" class="kucuk ana tamam">Tamam</button></div></details>
     <div id="mahAlan"></div>
     <label class="alan">Esneklik</label>${segH('esnek',MF.esnek)}</div>
    <div class="blok"><h3>Bütçe</h3>
@@ -346,7 +376,7 @@ function talepForm(t){
    <div class="blok" id="turAlan"></div>
    <div class="blok" id="yatAlan"><h3>Yatırım</h3>
     <label class="alan">Öncelik</label>${segH('oncelik',MF.oncelik)}
-    <div class="ikili"><label class="alan">Beklenen aylık kira (TL)<input id="tkira" class="para" inputmode="numeric" value="${para(D.kira)}"></label><span></span></div>
+    <div class="ikili"><label class="alan">Beklenen aylık kira, en az (TL)<input id="tkira1" class="para" inputmode="numeric" placeholder="25.000" value="${para(D.kira_min||D.kira)}"></label><label class="alan">en çok (TL)<input id="tkira2" class="para" inputmode="numeric" placeholder="35.000" value="${para(D.kira_max)}"></label></div>
     <label class="alan">Elde tutma süresi</label>${segH('sure',MF.sure)}</div>
    <div class="blok"><h3>Karar</h3>
     <label class="alan">Kararı kim veriyor</label>${segH('karar',MF.karar)}
@@ -364,7 +394,7 @@ function talepForm(t){
     if(!D.ilceler.length){el.innerHTML='';ozetYaz();return;}
     el.innerHTML=`<label class="alan">Mahalle (seçilmezse ilçenin tamamı)</label>
      <details class="acl genis" id="mahAcl"${acik?' open':''}><summary id="mahOzet"></summary><div class="panel"><input type="search" id="mahAra" placeholder="Mahalle ara">
-     ${D.ilceler.map(i=>`<div class="grup" data-grup="${esc(i)}">${esc(i)}</div>${(MAH[i]||[]).map(m=>`<label data-m="${esc(trk(m))}"><input type="checkbox" data-mah="${esc(i+'|'+m)}"${D.mahalleler.includes(i+'|'+m)?' checked':''}> ${esc(kisaMah(m))}</label>`).join('')}`).join('')}</div></details>`;
+     ${D.ilceler.map(i=>`<div class="grup" data-grup="${esc(i)}">${esc(i)}</div>${(MAH[i]||[]).map(m=>`<label data-m="${esc(trk(m))}"><input type="checkbox" data-mah="${esc(i+'|'+m)}"${D.mahalleler.includes(i+'|'+m)?' checked':''}> ${esc(kisaMah(m))}</label>`).join('')}`).join('')}<button type="button" class="kucuk ana tamam">Tamam</button></div></details>`;
     $('#mahAra').oninput=e=>{const f=trk(e.target.value);el.querySelectorAll('label[data-m]').forEach(l=>{l.style.display=!f||l.dataset.m.includes(f)?'':'none';});};
     ozetYaz();
   }
@@ -399,7 +429,7 @@ function talepForm(t){
   document.querySelectorAll('#tform .para').forEach(i=>{i.addEventListener('focus',()=>{i.value=i.value.replace(/\D/g,'');});i.addEventListener('blur',()=>{const d=i.value.replace(/\D/g,'');i.value=d?Number(d).toLocaleString('tr-TR'):'';});});
   const sayi=v=>(v||'').replace(/[^\d]/g,'');
   $('#tform').onsubmit=async e=>{e.preventDefault();
-    D.tel=$('#ttel').value.trim();D.not=$('#tnot').value.trim();D.kira=sayi($('#tkira').value);
+    D.tel=$('#ttel').value.trim();D.not=$('#tnot').value.trim();D.kira_min=sayi($('#tkira1').value);D.kira_max=sayi($('#tkira2').value);delete D.kira;
     if($('#talan'))D.alan=sayi($('#talan').value);if($('#tdiger'))D.diger=$('#tdiger').value.trim();
     const b1=sayi($('#t1').value),b2=sayi($('#t2').value);
     if(b1&&b2&&+b1>+b2){alert('Bütçe en az, en çoktan büyük olamaz.');return;}
@@ -470,6 +500,7 @@ function ilanAc(id,yenile){
       <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}
         <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
           ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
+          ${(i.havuz_etiket||[]).length?`<label style="border-top:1px solid var(--line);margin-top:4px"><input type="checkbox" id="havuzKalsin"> Havuzda da kalsın</label>`:''}
         </div></details>
         <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
           ${[...new Set(['Havuz',...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
@@ -532,7 +563,7 @@ function ilanAc(id,yenile){
   $('#gorModal').onclick=e=>{if(e.target.id==='gorModal')$('#gorModal').hidden=true;};
   document.querySelectorAll('details.acl[data-panel]').forEach(d=>d.ontoggle=()=>{if(d.open){UI.panel=d.dataset.panel;document.querySelectorAll('details.acl[data-panel]').forEach(x=>{if(x!==d)x.open=false;});}else if(UI.panel===d.dataset.panel)UI.panel='';});
   document.querySelectorAll('[data-mus]').forEach(c=>c.onchange=()=>{const t=+c.dataset.mus;
-    if(c.checked)islem('bagla',{talep_id:t,ilan_id:id},talepAd(t)+' dosyasına eklendi');
+    if(c.checked){const kal=$('#havuzKalsin')&&$('#havuzKalsin').checked;if((i.havuz_etiket||[]).length&&!kal)rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:[]}).catch(()=>{}).then(()=>islem('bagla',{talep_id:t,ilan_id:id},talepAd(t)+' dosyasına eklendi, havuzdan çıktı'));else islem('bagla',{talep_id:t,ilan_id:id},talepAd(t)+' dosyasına eklendi');}
     else if(confirm('Bu ilan '+talepAd(t)+' dosyasından çıkarılsın mı?'))islem('bag_sil',{talep_id:t,ilan_id:id},'Çıkarıldı');else c.checked=true;});
   document.querySelectorAll('[data-et]').forEach(c=>c.onchange=()=>{const k=c.dataset.et,l=(i.havuz_etiket||[]).filter(x=>x!==k);if(c.checked)l.push(k);etKaydet(l);});
   $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(v)etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
@@ -542,12 +573,14 @@ function ilanAc(id,yenile){
 }
 function asamaDegis(talep,ilan,asama){
   let neden='';
-  if(asama==='Elendi'){neden=prompt('Eleme nedeni (örn. paylaşıma kapalı, fiyat yüksek):','')||'';}
+  if(asama==='Elendi'){neden=prompt('Listeden çıkarılıyor. Nedeni (isteğe bağlı):','');if(neden===null)return;}
   islem('asama',{talep_id:talep,ilan_id:ilan,asama,neden},ASAD[asama]||asama);
 }
 
 /* ---------- genel tıklamalar ---------- */
 document.addEventListener('click',e=>{
+  if(e.target.closest('.acl .tamam')){e.target.closest('details').open=false;return;}
+  document.querySelectorAll('details.acl[open]').forEach(x=>{if(!x.contains(e.target))x.open=false;});
   const t=e.target.closest('[data-kat],[data-sekme],[data-durum],[data-kaynak],[data-talep],[data-asama],[data-ac],[data-ileri],[data-geri],[data-ele]');
   if(!t||t.closest('#katman'))return;
   const d=t.dataset;
@@ -557,7 +590,7 @@ document.addEventListener('click',e=>{
   else if(d.kaynak!==undefined){UI.kaynak=d.kaynak;ciz();}
   else if(d.talep){UI.talep=+d.talep;UI.sekme='dosya';UI.asama='Atananlar';ciz();window.scrollTo(0,0);}
   else if(d.asama){UI.asama=d.asama;ciz();}
-  else if(d.ileri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.ileri,ASAMA[k+1]);}
+  else if(d.ileri){asamaDegis(UI.talep,+d.ileri,d.hedef||'Sepet');}
   else if(d.geri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.geri,UI.asama==='Elendi'?'Atananlar':ASAMA[k-1]);}
   else if(d.ele){asamaDegis(UI.talep,+d.ele,'Elendi');}
   else if(d.ac){ilanAc(+d.ac);}

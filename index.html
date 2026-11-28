@@ -311,6 +311,7 @@ function havuzCiz(){
       ${listeler.map(L=>`<div class="mkart lkart${UI.liste===L.id?' sec':''}" data-liste="${L.id}" style="--m:${renk(L)}"><div class="mk-ust"><b>${esc(L.ad)}</b></div><div class="lsay">${listeIlanlari(L).length}</div><div class="mk-bolge">${esc(listeOzet(L.kriter||{}))}</div></div>`).join('')}
       <div class="mkart lkart${UI.liste==='kalkan'?' sec':''}" data-liste="kalkan" style="--m:#8a8f8c"><div class="mk-ust"><b>⏸ Yayından kalkanlar</b></div><div class="lsay">${kalkan.length}</div><div class="mk-bolge">havuzdan, listelerde görünmez</div></div>
       <div class="mkart lkart yeni" id="yeniListe" style="--m:#1f7a5c"><b>+ Yeni liste</b><div class="mk-bolge">kriterle filtrelenmiş havuz listesi</div></div>
+      <div class="mkart lkart yeni" id="excelAktar" style="--m:#2d5fa8"><b>📥 Excel'den aktar</b><div class="mk-bolge">Revy Excel listesinden ilan ekle</div></div>
     </div>
     <div class="arac" style="align-items:center"><b style="font-size:16px;color:var(--ana)">${esc(bas)} (${l.length})</b>
       ${secili?`<button class="kucuk" id="listeDuz">Kriterleri düzenle</button>`:''}
@@ -319,7 +320,58 @@ function havuzCiz(){
     ${l.length?l.map(({i,ek})=>kart(i,'',ek)).join(''):'<div class="bos">Bu listede ilan yok.</div>'}`;
   const a=$('#ara');a.oninput=()=>{UI.ara=a.value;const p=a.selectionStart;havuzCiz();const b=$('#ara');b.focus();b.setSelectionRange(p,p);};
   $('#yeniListe').onclick=()=>listeForm();
+  $('#excelAktar').onclick=()=>excelForm();
   if($('#listeDuz'))$('#listeDuz').onclick=()=>listeForm(secili);
+}
+
+/* ---------- Excel'den aktarma ---------- */
+function xlsxYukle(){return window.XLSX?Promise.resolve():new Promise((ok,hata)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>hata(new Error('Excel okuyucu yüklenemedi'));document.head.appendChild(s);});}
+function excelSatir(r){
+  const g=k=>{const v=r[k];return v==null?'':String(v).trim();};
+  const url=g('İlan Url');if(!url)return null;
+  const kay=/sahibinden/i.test(url)?'sahibinden':/hepsiemlak/i.test(url)?'hepsiemlak':/emlakjet/i.test(url)?'emlakjet':'diğer';
+  let no='';if(kay==='sahibinden')no=(url.match(/(\d{6,})(?:\/detay)?\/?$/)||[])[1]||'';else if(kay==='hepsiemlak')no=(url.match(/\/(\d+-\d+)\/?$/)||[])[1]||'';else if(kay==='emlakjet')no=(url.match(/-(\d{5,})\/?$/)||[])[1]||'';
+  const t=g('İlan tarihi').match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  const sayi=k=>{const v=r[k];if(v==null||v==='')return '';const n=+String(v).replace(/[^\d.,]/g,'').replace(/\./g,'').replace(',','.');return isNaN(n)?'':String(n);};
+  const det={};[['Bina Yaşı','Bina Yaşı'],['Toplam kat sayısı','Kat Sayısı'],['Site içerisinde','Site içerisinde'],['Site Adı','Site Adı'],['Kullanım Durumu','Kullanım Durumu'],['Eşyalı','Eşyalı'],['İlk Fiyat','İlk fiyat'],['İlan Yayın Süresi','Yayın süresi (gün)']].forEach(([a,b])=>{const v=g(a);if(v&&v!=='-'&&v!=='Belirtilmemiş')det[b]=v;});
+  return {url,kaynak:kay,ilan_no:no,baslik:g('İlan Başlığı'),islem:g('İşlem tipi'),emlak_turu:g('Mülk türü'),fiyat:sayi('Fiyat'),oda:g('Oda sayısı'),m2:sayi('M2'),kat:g('Bulunduğu kat'),
+    konum:[g('İl'),g('İlçe'),g('Mahalle')].filter(Boolean).join(', '),ilan_tarihi:t?`${t[3]}-${t[2]}-${t[1]}`:'',ilan_sahibi:g('İlan sahibi'),ofis:g('Ofis'),ilan_sahipligi:g('İlan sahibi türü'),detaylar:det,
+    _ilce:g('İlçe'),_mah:g('Mahalle'),_tur:g('İlan sahibi türü')};
+}
+function excelForm(){
+  katmanAc("Excel'den aktar",`<div class="blok">
+    <label class="alan">Revy'den indirdiğin Excel dosyası<input type="file" id="xdosya" accept=".xlsx,.xls,.csv"></label>
+    <div id="xalan" class="alt" style="margin-top:8px">Dosyayı seç. Okunduktan sonra süzüp aktaracağın ilanları seçeceksin.</div></div>`);
+  let T=[];const F={tur:'',ilce:'',oda:[],f1:'',f2:''};
+  $('#xdosya').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#xalan').textContent='Okunuyor…';
+    try{await xlsxYukle();const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
+      T=XLSX.utils.sheet_to_json(ws,{defval:''}).map(excelSatir).filter(Boolean);
+      if(!T.length){$('#xalan').textContent='Dosyada "İlan Url" sütunu olan satır bulunamadı.';return;}ciz2();}
+    catch(er){$('#xalan').textContent='Okunamadı: '+er.message;}};
+  function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2));}
+  function ciz2(){
+    const turler=[...new Set(T.map(x=>x._tur).filter(Boolean))],ilceler=[...new Set(T.map(x=>x._ilce).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),odalar=[...new Set(T.map(x=>x.oda).filter(Boolean))].sort();
+    const l=liste();const var_=new Set(S.ilanlar.map(i=>i.kaynak+'|'+i.ilan_no));
+    $('#xalan').innerHTML=`<div style="color:var(--ink)"><b>${T.length}</b> ilan okundu.</div>
+      <label class="alan">İlan sahibi<select id="xtur"><option value="">Tümü</option>${turler.map(t=>`<option${F.tur===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="alan">İlçe<select id="xilce"><option value="">Tümü</option>${ilceler.map(t=>`<option${F.ilce===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
+      <label class="alan">Oda</label><div class="seg" id="xoda">${odalar.map(o=>`<button type="button" data-v="${esc(o)}" class="${F.oda.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>
+      <div class="ikili"><label class="alan">Fiyat en az<input id="xf1" inputmode="numeric" value="${esc(F.f1)}"></label><label class="alan">Fiyat en çok<input id="xf2" inputmode="numeric" value="${esc(F.f2)}"></label></div>
+      <div style="margin:12px 0 6px;font-weight:650;color:var(--ana)">${l.length} ilan seçili${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length?` (${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length} tanesi zaten defterde)`:''}</div>
+      <div style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px">${l.slice(0,200).map(x=>`<div style="display:flex;gap:8px;padding:6px 8px;border-bottom:1px solid #eef1ef;font-size:13px"><span style="flex:1;min-width:0">${esc(x.baslik||x.url)}<br><span class="alt">${esc([x.oda,x.m2&&x.m2+' m²',x._mah,x._tur].filter(Boolean).join(' · '))}</span></span><b style="white-space:nowrap">${esc(tl(x.fiyat))}</b></div>`).join('')}</div>
+      <label class="alan" style="margin-top:10px">Nereye eklensin<select id="xhedef"><option value="e:Havuz">◆ Havuz</option>${(S.listeler||[]).map(L=>`<option value="e:${esc(L.ad)}">◆ Havuz › ${esc(L.ad)}</option>`).join('')}${S.talepler.filter(t=>t.durum==='Aktif').map(t=>`<option value="t:${t.id}">👤 ${esc(t.musteri)}</option>`).join('')}</select></label>
+      <button class="btn" id="xaktar" style="margin-top:12px"${l.length?'':' disabled'}>${l.length} ilanı aktar</button>
+      <div class="alt" style="margin-top:6px">Fotoğraf ve telefonlar için sonra Revy'de yer imine bas (arama kutusu boşken).</div>`;
+    $('#xtur').onchange=e=>{F.tur=e.target.value;ciz2();};$('#xilce').onchange=e=>{F.ilce=e.target.value;ciz2();};
+    $('#xoda').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v,k=F.oda.indexOf(v);if(k>=0)F.oda.splice(k,1);else F.oda.push(v);ciz2();};
+    $('#xf1').onchange=e=>{F.f1=e.target.value.replace(/\D/g,'');ciz2();};$('#xf2').onchange=e=>{F.f2=e.target.value.replace(/\D/g,'');ciz2();};
+    $('#xaktar').onclick=async()=>{const h=$('#xhedef').value;const talep=h[0]==='t'?h.slice(2):'',etiket=h[0]==='e'?h.slice(2):'';
+      const kay=l.map(({_ilce,_mah,_tur,...x})=>x);let ek=0,mv=0;$('#xaktar').disabled=true;
+      try{for(let i=0;i<kay.length;i+=100){$('#xaktar').textContent=`Aktarılıyor… ${Math.min(i+100,kay.length)}/${kay.length}`;
+          const r=await rpc('ilan_toplu_ekle',{p_anahtar:AY.k,p_kayitlar:kay.slice(i,i+100),p_talep:talep||null,p_etiket:etiket||null});ek+=r.eklenen||0;mv+=r.mevcut||0;}
+        await yukle();katmanKapat();ciz();alert(`Aktarım tamam: ${ek} yeni ilan eklendi${mv?`, ${mv} tanesi zaten defterdeydi (yerleştirildi)`:''}.\n\nFotoğraf ve telefonlar için Revy'de İlanlar sayfasında, arama kutusu boşken yer imine bas.`);}
+      catch(er){alert('Aktarılamadı: '+er.message);$('#xaktar').disabled=false;$('#xaktar').textContent='Tekrar dene';}};
+  }
 }
 function listeForm(L){
   L=L||{};const K=JSON.parse(JSON.stringify(L.kriter||{}));['ilceler','mahalleler','oda'].forEach(k=>{if(!Array.isArray(K[k]))K[k]=[];});

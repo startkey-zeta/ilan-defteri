@@ -58,6 +58,8 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .mk-kpi b{display:block;font-size:20px;color:var(--m);line-height:1.1}.mk-kpi span{font-size:11.5px;color:var(--soft)}
 .dbas{background:linear-gradient(135deg,var(--m),color-mix(in srgb,var(--m) 70%,#000));color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:10px}
 .dbas .alt,.dbas a{color:rgba(255,255,255,.85)}
+.dbas .kucuk{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.45)}
+.dbas .kucuk.kir{background:#fff;color:var(--uyari);border-color:#fff}
 .dbas-ic{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .dbas-ad{font-size:20px;font-weight:700}
 .dbas-butce{display:inline-block;background:#fff;color:var(--m);font-weight:800;font-size:17px;border-radius:8px;padding:2px 10px;margin:6px 0}
@@ -132,6 +134,9 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .kisisec{display:flex;gap:4px;padding:4px 0}
 .kisisec button{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
 .kisisec button.on{background:#fff;color:var(--ana);border-color:#fff;font-weight:600}
+.secenek{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:14px}
+.secenek small{color:#5f6b67}
+.secenek:has(input:checked){border-color:var(--vurgu);background:#eef5f1}
 </style>
 </head>
 <body>
@@ -454,7 +459,7 @@ function dosyaCiz(){
       <div>${esc(talepCumle(t)||'Kriter girilmedi')}</div>
       ${((t.detay||{}).ilceler||[]).length?`<div class="alt">📍 ${esc(talepBolge(t).replace(/ · Bütçe.*$/,'').replace(/^Bölge: /,''))}</div>`:''}
       ${(t.detay||{}).tel?`<div class="alt">☎ <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}</div>
-      <button class="kucuk" id="talepDuz">Düzenle</button></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${l.length})</b></div>
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
@@ -467,6 +472,8 @@ function dosyaCiz(){
       return kart(i,`<div class="dugmeler">${s}</div>`);
     }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
+  const sb=$('#ilanlariSil');if(sb)sb.onclick=()=>silDiyalog(t,false);
+  $('#musteriSil').onclick=()=>silDiyalog(t,true);
   document.querySelectorAll('[data-uyan]').forEach(x=>x.onclick=async()=>{const id=+x.dataset.uyan;
     if(!x.dataset.kal){try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:[]});}catch(e){}}
     islem('bagla',{talep_id:t.id,ilan_id:id},'Listeye eklendi'+(x.dataset.kal?'':', havuzdan çıktı'));});
@@ -616,11 +623,36 @@ function talepForm(t){
     try{await rpc('talep_detay',{p_anahtar:AY.k,p_id:id,p_detay:D});await yukle();}catch(er){alert('Kriterler kaydedilemedi: '+er.message);}
     toast('Kaydedildi');katmanKapat();UI.talep=id;UI.sekme='dosya';UI.asama='Atananlar';ciz();
   };
-  if(t.id)$('#tsil').onclick=async()=>{if(confirm(t.musteri+' dosyası silinsin mi? (İlanlar havuzda kalır)')){await islem('talep_sil',{id:t.id},'Silindi');katmanKapat();UI.talep=null;UI.sekme='musteriler';ciz();}};
+  if(t.id)$('#tsil').onclick=()=>{katmanKapat();silDiyalog(t,true);};
 }
 
 /* ---------- ilan detayı ---------- */
 function adi(i){if(i.baslik)return i.baslik;var u=(i.url||'').split('?')[0].replace(/\/detay$/,'').replace(/\/+$/,'');var p=u.split('/').pop()||'';p=p.replace(/-?\d+(-\d+)?$/,'').replace(/-/g,' ').trim();if(!p)return u;return p.charAt(0).toLocaleUpperCase('tr')+p.slice(1);}
+function silDiyalog(t,musteri){
+  const n=S.baglar.filter(b=>b.talep_id===t.id).length;
+  const d=document.createElement('div');d.className='modal';
+  const sec=n?`<label class="secenek"><input type="radio" name="smod" value="havuz" checked><span><b>Havuza aktar</b><br><small>İlanlar dosyadan çıkar, havuzda kalır.</small></span></label>
+    <label class="secenek"><input type="radio" name="smod" value="sil"><span><b>Tamamen sil</b><br><small>İlanlar notlarıyla birlikte kalıcı silinir. Başka bir müşteri dosyasında da duran ilan silinmez, sadece bu dosyadan çıkar.</small></span></label>`:'';
+  d.innerHTML=`<div class="mkutu"><div class="mbas"><b>${musteri?esc(t.musteri)+' silinsin mi?':esc(t.musteri)+' · tüm ilanları sil'}</b><button class="kucuk" data-iptal>✕</button></div>
+    <p class="alt" style="margin:4px 0 10px">${n?`Bu dosyada <b>${n}</b> ilan var. İlanlara ne olsun?`:'Bu dosyada ilan yok.'}${musteri?' Müşteri dosyası ve kriterleri silinir; geri alınamaz.':''}</p>
+    ${sec}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="kucuk" data-iptal>Vazgeç</button><button class="kucuk kir" id="silOnay" style="font-weight:700">${musteri?'Müşteriyi sil':'İlanları kaldır'}</button></div></div>`;
+  document.body.appendChild(d);
+  const kapa=()=>d.remove();
+  d.querySelectorAll('[data-iptal]').forEach(b=>b.onclick=kapa);d.onclick=e=>{if(e.target===d)kapa();};
+  d.querySelector('#silOnay').onclick=async()=>{
+    const mod=(d.querySelector('input[name=smod]:checked')||{}).value||'havuz';
+    if(mod==='sil'&&!confirm(n+' ilan kalıcı olarak silinecek. Emin misin?'))return;
+    const b=d.querySelector('#silOnay');b.disabled=true;b.textContent='İşleniyor…';
+    try{
+      const r=await rpc('talep_temizle',{p_anahtar:AY.k,p_talep:t.id,p_mod:mod,p_musteri_sil:!!musteri});
+      kapa();await yukle();
+      if(musteri){UI.talep=null;UI.sekme='musteriler';}else UI.asama='Atananlar';
+      ciz();
+      toast((musteri?'Müşteri silindi · ':'')+(mod==='havuz'?(r.havuza||0)+' ilan havuza aktarıldı':(r.silinen||0)+' ilan silindi'+(r.korunan?' · '+r.korunan+' ilan başka dosyada olduğu için korundu':'')));
+    }catch(e){b.disabled=false;b.textContent=musteri?'Müşteriyi sil':'İlanları kaldır';alert('İşlem yapılamadı: '+e.message+(/talep_temizle/.test(e.message)?'\n\n(12_toplu_sil.sql Supabase\'de çalıştırılmamış olabilir.)':''));}
+  };
+}
 function katmanAc(baslik,html){
   $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Kapat">←</button><div>${esc(baslik)}</div></div>${html}</div>`;
   $('#kapat').onclick=katmanKapat;document.body.style.overflow='hidden';

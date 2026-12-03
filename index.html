@@ -328,11 +328,11 @@ function havuzCiz(){
   let l,bas;
   if(UI.liste==='tum'){l=H.filter(aktifIlan).map(i=>({i,ek:[]}));bas='Tüm havuz';}
   else if(UI.liste==='kalkan'){l=kalkan.map(i=>({i,ek:[]}));bas='Yayından kalkanlar';}
-  else if(UI.liste==='disi'){l=S.ilanlar.filter(i=>!havuzda(i)&&!S.baglar.some(b=>b.ilan_id===i.id)).map(i=>({i,ek:[]}));bas='Havuz dışı';}
+  else if(UI.liste==='disi'){l=S.ilanlar.filter(i=>!havuzda(i)&&!S.baglar.some(b=>b.ilan_id===i.id&&b.asama!=='Elendi')).map(i=>({i,ek:[]}));bas='Havuz dışı';}
   else{const L=listeler.find(x=>x.id===UI.liste);l=listeIlanlari(L);bas=L.ad;}
   if(q)l=l.filter(({i})=>trk([adi(i),i.konum,i.ilan_no,i.ilan_sahibi,i.ofis,i.oda].join(' ')).includes(q));
   const secili=listeler.find(x=>x.id===UI.liste);
-  const disiN=S.ilanlar.filter(i=>!havuzda(i)&&!S.baglar.some(b=>b.ilan_id===i.id)).length;
+  const disiN=S.ilanlar.filter(i=>!havuzda(i)&&!S.baglar.some(b=>b.ilan_id===i.id&&b.asama!=='Elendi')).length;
   $('#ana').innerHTML=`<div class="mgrid lgrid">
       <div class="mkart lkart${UI.liste==='tum'?' sec':''}" data-liste="tum" style="--m:#14322b"><div class="mk-ust"><b>◆ Tüm havuz</b></div><div class="lsay">${H.filter(aktifIlan).length}</div><div class="mk-bolge">aktif ilan</div></div>
       ${listeler.map(L=>`<div class="mkart lkart${UI.liste===L.id?' sec':''}" data-liste="${L.id}" style="--m:${renk(L)}"><div class="mk-ust"><b>${esc(L.ad)}</b></div><div class="lsay">${listeIlanlari(L).length}</div><div class="mk-bolge">${esc(listeOzet(L.kriter||{}))}</div></div>`).join('')}
@@ -454,7 +454,7 @@ function musterilerCiz(){
 }
 function talepKriter(t){const D=t.detay||{};return {ilceler:D.ilceler||[],mahalleler:D.mahalleler||[],oda:D.tur==='Konut'?(D.oda||[]):[],fiyat_min:t.butce_min,fiyat_max:t.butce_max,m2_min:D.alan};}
 function uyanlar(t){return S.ilanlar.filter(i=>havuzda(i)&&aktifIlan(i)&&!S.baglar.some(b=>b.talep_id===t.id&&b.ilan_id===i.id)).map(i=>({i,ek:eslesir(i,talepKriter(t))})).filter(x=>x.ek);}
-const GORUNUM={Atananlar:{bas:'İlanlar',asamalar:['Atananlar']},Sepet:{bas:'🛒 Sepet',asamalar:['Sepet']},Uyan:{bas:'💡 Havuzda kriterlere uyanlar',asamalar:[]},'Öneri':{bas:'⭐ Öneri listesi',asamalar:['Öneri','Sunum']}};
+const GORUNUM={Atananlar:{bas:'İlanlar',asamalar:['Atananlar']},Sepet:{bas:'🛒 Sepet',asamalar:['Sepet']},Uyan:{bas:'💡 Havuzda kriterlere uyanlar',asamalar:[]},'Öneri':{bas:'⭐ Öneri listesi',asamalar:['Öneri','Sunum']},Elendi:{bas:'Çıkarılanlar',asamalar:['Elendi']}};
 function dosyaCiz(){
   const t=S.talepler.find(x=>x.id===UI.talep);if(!t){UI.sekme='musteriler';return ciz();}
   if(!GORUNUM[UI.asama])UI.asama='Atananlar';
@@ -471,16 +471,17 @@ function dosyaCiz(){
       ${(t.detay||{}).tel?`<div class="alt">☎ <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}</div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
-    <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${l.length})</b></div>
+    <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${l.length})</b>${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?l.map(({b,i,ek})=>{
       let s='';
       if(b.asama==='Uyan')return kart(i,`<div class="dugmeler"><button class="kucuk ana" data-uyan="${i.id}">+ Listeye ekle</button><button class="kucuk" data-uyan="${i.id}" data-kal="1">+ Ekle, havuzda kalsın</button></div>`,ek);
       if(b.asama==='Atananlar')s=dg(i.id,'Sepet','🛒 Sepete at','ana')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
       else if(b.asama==='Sepet')s=dg(i.id,'Öneri','⭐ Öneriye aktar','ana')+dg(i.id,'Atananlar','← Listeye')+`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`;
+      else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
       return kart(i,`<div class="dugmeler">${s}</div>`);
-    }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
+    }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
   const sb=$('#ilanlariSil');if(sb)sb.onclick=()=>silDiyalog(t,false);
   $('#musteriSil').onclick=()=>silDiyalog(t,true);
@@ -650,7 +651,7 @@ function cikarDiyalog(talep,id){
     <p class="alt" style="margin:4px 0 10px">${esc(adi(i))}${i.fiyat?' · '+esc(tl(i.fiyat)):''}</p>
     <label class="secenek"><input type="radio" name="cmod" value="havuz" checked><span><b>Havuza aktar</b><br><small>Dosyadan çıkar, seçtiğin havuz listesine eklenir.</small></span></label>
     ${havuzSecim(i)}
-    <label class="secenek"><input type="radio" name="cmod" value="cikar"><span><b>Sadece dosyadan çıkar</b><br><small>Elendi olarak işaretlenir, havuza girmez.</small></span></label>
+    <label class="secenek"><input type="radio" name="cmod" value="cikar"><span><b>Sadece dosyadan çıkar</b><br><small>Dosyadaki “Çıkarılanlar” bölümüne gider; istersen oradan geri alırsın.</small></span></label>
     <label class="secenek"><input type="radio" name="cmod" value="sil"><span><b>Tamamen sil</b><br><small>İlan notlarıyla birlikte kalıcı silinir${baska.length?`. <b>Dikkat:</b> ${esc(baska.join(', '))} dosyasından da silinir`:''}.</small></span></label>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="kucuk" data-iptal>Vazgeç</button><button class="kucuk ana" id="cikOnay" style="font-weight:700">Uygula</button></div></div>`;
   document.body.appendChild(d);

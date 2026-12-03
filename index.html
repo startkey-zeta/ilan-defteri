@@ -19,7 +19,7 @@ header{position:sticky;top:0;z-index:5;background:var(--ana);color:#fff;padding:
 .sepetbtn b{position:absolute;top:-7px;right:-7px;background:#e0a100;color:#14322b;border-radius:999px;font-size:11px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 4px}
 .ust h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
 .ust small{opacity:.75}
-.sekmeler{display:flex;gap:4px;margin-top:8px;overflow-x:auto}
+.sekmeler{display:flex;gap:4px;margin-top:8px;overflow-x:auto;min-width:0}
 .sekmeler button{flex:none;background:transparent;border:0;color:#cfe3db;padding:9px 12px;border-bottom:3px solid transparent;font-weight:600}
 .sekmeler button.on{color:#fff;border-color:#7fd1ae}
 main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
@@ -128,12 +128,16 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .aciklama{white-space:pre-wrap;font-size:13.5px;margin-top:6px}
 @media(max-width:520px){.galeri{height:130px}.galeri img{max-width:200px}.kart .foto{width:78px;height:78px}.ikili{grid-template-columns:1fr}}
+.navsatir{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kisisec{display:flex;gap:4px;padding:4px 0}
+.kisisec button{font:inherit;font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;cursor:pointer;white-space:nowrap}
+.kisisec button.on{background:#fff;color:var(--ana);border-color:#fff;font-weight:600}
 </style>
 </head>
 <body>
 <header id="hdr" hidden>
   <div class="ust"><h1>İlan Defteri</h1><div style="display:flex;align-items:center;gap:12px"><button id="sepetBtn" class="sepetbtn" hidden></button><button id="oneriBtn" class="sepetbtn" hidden></button><small id="kimim"></small></div></div>
-  <nav class="sekmeler" id="sekmeler"></nav>
+  <div class="navsatir"><nav class="sekmeler" id="sekmeler"></nav><div class="kisisec" id="kisiSec" title="Ekleyene göre göster"></div></div>
 </header>
 <main id="ana"></main>
 <div id="katman"></div>
@@ -146,8 +150,8 @@ const ASAMA=['Atananlar','Sepet','Öneri','Sunum','Elendi'];
 const ASAD={Atananlar:'Atananlar',Sepet:'🛒 Sepet','Öneri':'Öneri listesi',Sunum:'Sunum',Elendi:'Elendi'};
 const ILERI={Atananlar:'🛒 Sepete at',Sepet:'Öneri listesine aktar →','Öneri':'Sunuma al →'};
 const ARAMA=['Aranmadı','Ulaşılamadı','Görüşüldü','İlgilenmiyor'];
-const S={ilanlar:[],talepler:[],baglar:[],notlar:[]};
-const UI={kat:'',panel:'',sekme:'musteriler',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'Atananlar',acik:null};
+const S={tum:[],ilanlar:[],talepler:[],baglar:[],notlar:[]};
+const UI={kisi:(()=>{try{return localStorage.getItem('ilandefteri_kisi')||''}catch(e){return ''}})(),kat:'',panel:'',sekme:'musteriler',ara:'',durum:'tumu',kaynak:'',talep:null,asama:'Atananlar',acik:null};
 let AY={k:'',a:'',kim:''};
 try{AY=JSON.parse(localStorage.getItem('ilandefteri_ayar')||'{}');AY.k=AY.k||'';AY.a=AY.a||'';AY.kim=AY.kim||'';}catch(e){}
 
@@ -166,8 +170,16 @@ async function rpc(ad,govde){
 }
 async function yukle(){
   const d=await rpc('defter_veri',{p_anahtar:AY.k});
-  S.ilanlar=d.ilanlar||[];S.talepler=d.talepler||[];S.baglar=d.baglar||[];S.notlar=d.notlar||[];
+  S.tum=d.ilanlar||[];filtrele();S.talepler=d.talepler||[];S.baglar=d.baglar||[];S.notlar=d.notlar||[];
   try{S.listeler=await rpc('havuz_listeleri_getir',{p_anahtar:AY.k})||[];}catch(e){S.listeler=[];}
+}
+function filtrele(){S.ilanlar=UI.kisi?S.tum.filter(i=>(i.ekleyen||'')===UI.kisi):S.tum;}
+function kisiCiz(){
+  const ad=[...new Set(S.tum.map(i=>i.ekleyen).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  if(UI.kisi&&!ad.includes(UI.kisi))ad.push(UI.kisi);
+  const el=$('#kisiSec');if(ad.length<2&&!UI.kisi){el.innerHTML='';return;}
+  el.innerHTML=[['','Hepsi'],...ad.map(a=>[a,a])].map(([k,y])=>`<button data-kisi="${esc(k)}" class="${UI.kisi===k?'on':''}">${esc(y)}${k?' ('+S.tum.filter(i=>i.ekleyen===k).length+')':''}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{UI.kisi=b.dataset.kisi;try{localStorage.setItem('ilandefteri_kisi',UI.kisi)}catch(e){}filtrele();ciz();});
 }
 async function islem(ad,veri,mesaj){
   try{const r=await rpc('defter_islem',{p_anahtar:AY.k,p_islem:ad,p_veri:veri,p_kim:AY.kim});await yukle();ciz();if(UI.acik)ilanAc(UI.acik,true);if(mesaj)toast(mesaj);return r;}
@@ -247,11 +259,11 @@ function sekmeCiz(){
   $('#sekmeler').innerHTML=sk.map(([k,a])=>`<button data-sekme="${k}" class="${UI.sekme===k?'on':''}">${esc(a)}</button>`).join('');
 }
 function ciz(){
-  $('#hdr').hidden=false;$('#kimim').textContent=AY.kim;sekmeCiz();
+  $('#hdr').hidden=false;$('#kimim').textContent=AY.kim;kisiCiz();sekmeCiz();
   const st=UI.sekme==='dosya'&&S.talepler.find(x=>x.id===UI.talep);
   [['#sepetBtn','Sepet','🛒 Sepet',['Sepet']],['#oneriBtn','Öneri','⭐ Öneri',['Öneri','Sunum']]].forEach(([sel,g,yazi,as])=>{
     const el=$(sel);if(!st){el.hidden=true;return;}
-    const n=S.baglar.filter(b=>b.talep_id===st.id&&as.includes(b.asama)).length;
+    const n=S.baglar.filter(b=>b.talep_id===st.id&&as.includes(b.asama)&&S.ilanlar.some(i=>i.id===b.ilan_id)).length;
     el.hidden=false;el.className='sepetbtn'+(UI.asama===g?' on':'');el.innerHTML=yazi+(n?`<b>${n}</b>`:'');
     el.onclick=()=>{UI.asama=UI.asama===g?'Atananlar':g;ciz();window.scrollTo(0,0);};
   });
@@ -351,7 +363,7 @@ function excelForm(){
   function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2));}
   function ciz2(){
     const turler=[...new Set(T.map(x=>x._tur).filter(Boolean))],ilceler=[...new Set(T.map(x=>x._ilce).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),odalar=[...new Set(T.map(x=>x.oda).filter(Boolean))].sort();
-    const l=liste();const var_=new Set(S.ilanlar.map(i=>i.kaynak+'|'+i.ilan_no));
+    const l=liste();const var_=new Set(S.tum.map(i=>i.kaynak+'|'+i.ilan_no));
     $('#xalan').innerHTML=`<div style="color:var(--ink)"><b>${T.length}</b> ilan okundu.</div>
       <label class="alan">İlan sahibi<select id="xtur"><option value="">Tümü</option>${turler.map(t=>`<option${F.tur===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="alan">İlçe<select id="xilce"><option value="">Tümü</option>${ilceler.map(t=>`<option${F.ilce===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
@@ -643,7 +655,7 @@ function formAlan([k,et,tip],g){
 }
 function ilanAc(id,yenile){
   if(!yenile)UI.panel='';
-  const i=S.ilanlar.find(x=>x.id===id);if(!i)return katmanKapat();
+  const i=S.tum.find(x=>x.id===id);if(!i)return katmanKapat();
   UI.acik=id;
   const kat=document.getElementById('kat');const kaydir=yenile&&kat?kat.scrollTop:0;
   const fotolar=fotoTekil(i.fotolar&&i.fotolar.length?i.fotolar:(i.foto_url?[i.foto_url]:[]));
@@ -675,7 +687,7 @@ function ilanAc(id,yenile){
           ${(i.havuz_etiket||[]).length?`<label style="border-top:1px solid var(--line);margin-top:4px"><input type="checkbox" id="havuzKalsin"> Havuzda da kalsın</label>`:''}
         </div></details>
         <details class="acl" data-panel="havuz"${UI.panel==='havuz'?' open':''}><summary>◆ Havuza aktar ▾</summary><div class="panel">
-          ${[...new Set(['Havuz',...(S.listeler||[]).map(L=>L.ad),...S.ilanlar.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
+          ${[...new Set(['Havuz',...(S.listeler||[]).map(L=>L.ad),...S.tum.flatMap(x=>x.havuz_etiket||[])])].sort((a,b)=>a.localeCompare(b,'tr')).map(k=>`<label><input type="checkbox" data-et="${esc(k)}"${(i.havuz_etiket||[]).includes(k)?' checked':''}> ${esc(k)}</label>`).join('')}
           <div style="display:flex;gap:4px;margin-top:6px"><input type="text" id="etYeni" placeholder="Yeni kategori"><button class="kucuk ana" id="etEkle">Ekle</button></div>
         </div></details>
         <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>

@@ -137,6 +137,8 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .secenek{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;cursor:pointer;font-size:14px}
 .secenek small{color:#5f6b67}
 .secenek:has(input:checked){border-color:var(--vurgu);background:#eef5f1}
+#havuzHedef{display:block;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;background:#fff}
+#havuzHedef:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -179,11 +181,18 @@ async function yukle(){
   try{S.listeler=await rpc('havuz_listeleri_getir',{p_anahtar:AY.k})||[];}catch(e){S.listeler=[];}
 }
 function filtrele(){S.ilanlar=UI.kisi?S.tum.filter(i=>(i.ekleyen||'')===UI.kisi):S.tum;}
+function kapsam(){
+  if(UI.sekme==='dosya'&&UI.talep){const ids=new Set(S.baglar.filter(b=>b.talep_id===UI.talep&&b.asama!=='Elendi').map(b=>b.ilan_id));return i=>ids.has(i.id);}
+  if(UI.sekme==='havuz')return i=>havuzda(i)&&aktifIlan(i);
+  if(UI.sekme==='musteriler'){const ids=new Set(S.baglar.filter(b=>b.asama!=='Elendi').map(b=>b.ilan_id));return i=>ids.has(i.id);}
+  return ()=>true;
+}
 function kisiCiz(){
   const ad=[...new Set(S.tum.map(i=>i.ekleyen).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
   if(UI.kisi&&!ad.includes(UI.kisi))ad.push(UI.kisi);
   const el=$('#kisiSec');if(ad.length<2&&!UI.kisi){el.innerHTML='';return;}
-  el.innerHTML=[['','Hepsi'],...ad.map(a=>[a,a])].map(([k,y])=>`<button data-kisi="${esc(k)}" class="${UI.kisi===k?'on':''}">${esc(y)}${k?' ('+S.tum.filter(i=>i.ekleyen===k).length+')':''}</button>`).join('');
+  const kap=kapsam();const say=k=>S.tum.filter(i=>(!k||i.ekleyen===k)&&kap(i)).length;
+  el.innerHTML=[['','Hepsi'],...ad.map(a=>[a,a])].map(([k,y])=>`<button data-kisi="${esc(k)}" class="${UI.kisi===k?'on':''}">${esc(y)} (${say(k)})</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{UI.kisi=b.dataset.kisi;try{localStorage.setItem('ilandefteri_kisi',UI.kisi)}catch(e){}filtrele();ciz();});
 }
 async function islem(ad,veri,mesaj){
@@ -273,6 +282,7 @@ function ciz(){
     el.onclick=()=>{UI.asama=UI.asama===g?'Atananlar':g;ciz();window.scrollTo(0,0);};
   });
   if(UI.sekme==='havuz')havuzCiz();else if(UI.sekme==='musteriler')musterilerCiz();else dosyaCiz();
+  gecmisKaydet();
 }
 /* ---------- eşleştirme ---------- */
 function binaYasi(i){const d=i.detaylar||{};let v=d['Bina Yaşı']||d.bina_yasi||i.bina_yasi;if((v==null||v==='')&&i.aciklama){const x=aciklamaAyristir(i.aciklama).detay.find(z=>z[0]==='Bina Yaşı');if(x)v=x[1];}if(v==null||v==='')return null;const m=String(v).match(/\d+/);return m?+m[0]:null;}
@@ -429,7 +439,7 @@ function musterilerCiz(){
   const sira=t=>t.durum==='Aktif'?0:t.durum==='Beklemede'?1:2;
   const l=[...S.talepler].sort((a,b)=>sira(a)-sira(b)||b.id-a.id);
   $('#ana').innerHTML=(l.length?`<div class="mgrid">${l.map(t=>{
-    const bs=S.baglar.filter(b=>b.talep_id===t.id);
+    const bs=S.baglar.filter(b=>b.talep_id===t.id&&S.ilanlar.some(i=>i.id===b.ilan_id));
     const n=a=>bs.filter(b=>a.includes(b.asama)).length;
     const D=t.detay||{};
     return `<div class="mkart${t.durum==='Aktif'?'':' pasif'}" data-talep="${t.id}" style="--m:${renk(t)}">
@@ -628,10 +638,43 @@ function talepForm(t){
 
 /* ---------- ilan detayı ---------- */
 function adi(i){if(i.baslik)return i.baslik;var u=(i.url||'').split('?')[0].replace(/\/detay$/,'').replace(/\/+$/,'');var p=u.split('/').pop()||'';p=p.replace(/-?\d+(-\d+)?$/,'').replace(/-/g,' ').trim();if(!p)return u;return p.charAt(0).toLocaleUpperCase('tr')+p.slice(1);}
+function havuzSecim(ilan){
+  const L=[...(S.listeler||[])].map(x=>({ad:x.ad,uy:ilan?!!eslesir(ilan,x.kriter||{}):false})).sort((a,b)=>(b.uy-a.uy)||a.ad.localeCompare(b.ad,'tr'));
+  return `<select id="havuzHedef" class="sel" style="margin:6px 0 0 26px;max-width:calc(100% - 26px)"><option value="Havuz">Genel havuz</option>${L.map(x=>`<option value="${esc(x.ad)}"${x.uy&&L[0]===x?' selected':''}>${esc(x.ad)}${x.uy?' ✓ kriterlere uyuyor':''}</option>`).join('')}</select>`;
+}
+function cikarDiyalog(talep,id){
+  const i=S.tum.find(x=>x.id===id);if(!i)return;
+  const baska=S.baglar.filter(b=>b.ilan_id===id&&b.talep_id!==talep).map(b=>talepAd(b.talep_id));
+  const d=document.createElement('div');d.className='modal';
+  d.innerHTML=`<div class="mkutu"><div class="mbas"><b>İlanı ${esc(talepAd(talep))} dosyasından çıkar</b><button class="kucuk" data-iptal>✕</button></div>
+    <p class="alt" style="margin:4px 0 10px">${esc(adi(i))}${i.fiyat?' · '+esc(tl(i.fiyat)):''}</p>
+    <label class="secenek"><input type="radio" name="cmod" value="havuz" checked><span><b>Havuza aktar</b><br><small>Dosyadan çıkar, seçtiğin havuz listesine eklenir.</small></span></label>
+    ${havuzSecim(i)}
+    <label class="secenek"><input type="radio" name="cmod" value="cikar"><span><b>Sadece dosyadan çıkar</b><br><small>Elendi olarak işaretlenir, havuza girmez.</small></span></label>
+    <label class="secenek"><input type="radio" name="cmod" value="sil"><span><b>Tamamen sil</b><br><small>İlan notlarıyla birlikte kalıcı silinir${baska.length?`. <b>Dikkat:</b> ${esc(baska.join(', '))} dosyasından da silinir`:''}.</small></span></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="kucuk" data-iptal>Vazgeç</button><button class="kucuk ana" id="cikOnay" style="font-weight:700">Uygula</button></div></div>`;
+  document.body.appendChild(d);
+  const kapa=()=>d.remove();
+  d.querySelectorAll('[data-iptal]').forEach(b=>b.onclick=kapa);d.onclick=e=>{if(e.target===d)kapa();};
+  const hs=d.querySelector('#havuzHedef');
+  d.querySelectorAll('input[name=cmod]').forEach(r=>r.onchange=()=>{hs.disabled=r.value!=='havuz'&&r.checked;});
+  hs.onfocus=()=>{d.querySelector('input[value=havuz]').checked=true;hs.disabled=false;};
+  d.querySelector('#cikOnay').onclick=async()=>{
+    const mod=d.querySelector('input[name=cmod]:checked').value;
+    if(mod==='sil'&&!confirm('İlan kalıcı olarak silinecek'+(baska.length?' (diğer dosyalardan da)':'')+'. Emin misin?'))return;
+    kapa();
+    if(mod==='cikar')return asamaDegis(talep,id,'Elendi');
+    if(mod==='sil')return islem('ilan_sil',{id},'Silindi');
+    const hedef=hs.value;
+    try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:[...new Set([...(i.havuz_etiket||[]),hedef])]});}catch(e){return alert('Havuza eklenemedi: '+e.message);}
+    islem('bag_sil',{talep_id:talep,ilan_id:id},'Havuza aktarıldı: '+(hedef==='Havuz'?'Genel havuz':hedef));
+  };
+}
 function silDiyalog(t,musteri){
   const n=S.baglar.filter(b=>b.talep_id===t.id).length;
   const d=document.createElement('div');d.className='modal';
-  const sec=n?`<label class="secenek"><input type="radio" name="smod" value="havuz" checked><span><b>Havuza aktar</b><br><small>İlanlar dosyadan çıkar, havuzda kalır.</small></span></label>
+  const sec=n?`<label class="secenek"><input type="radio" name="smod" value="havuz" checked><span><b>Havuza aktar</b><br><small>İlanlar dosyadan çıkar, seçtiğin havuz listesine eklenir.</small></span></label>
+    ${havuzSecim(null)}
     <label class="secenek"><input type="radio" name="smod" value="sil"><span><b>Tamamen sil</b><br><small>İlanlar notlarıyla birlikte kalıcı silinir. Başka bir müşteri dosyasında da duran ilan silinmez, sadece bu dosyadan çıkar.</small></span></label>`:'';
   d.innerHTML=`<div class="mkutu"><div class="mbas"><b>${musteri?esc(t.musteri)+' silinsin mi?':esc(t.musteri)+' · tüm ilanları sil'}</b><button class="kucuk" data-iptal>✕</button></div>
     <p class="alt" style="margin:4px 0 10px">${n?`Bu dosyada <b>${n}</b> ilan var. İlanlara ne olsun?`:'Bu dosyada ilan yok.'}${musteri?' Müşteri dosyası ve kriterleri silinir; geri alınamaz.':''}</p>
@@ -640,12 +683,13 @@ function silDiyalog(t,musteri){
   document.body.appendChild(d);
   const kapa=()=>d.remove();
   d.querySelectorAll('[data-iptal]').forEach(b=>b.onclick=kapa);d.onclick=e=>{if(e.target===d)kapa();};
+  const hs0=d.querySelector('#havuzHedef');if(hs0){d.querySelectorAll('input[name=smod]').forEach(r=>r.onchange=()=>{hs0.disabled=r.value!=='havuz'&&r.checked;});hs0.onfocus=()=>{d.querySelector('input[value=havuz]').checked=true;hs0.disabled=false;};}
   d.querySelector('#silOnay').onclick=async()=>{
     const mod=(d.querySelector('input[name=smod]:checked')||{}).value||'havuz';
     if(mod==='sil'&&!confirm(n+' ilan kalıcı olarak silinecek. Emin misin?'))return;
     const b=d.querySelector('#silOnay');b.disabled=true;b.textContent='İşleniyor…';
     try{
-      const r=await rpc('talep_temizle',{p_anahtar:AY.k,p_talep:t.id,p_mod:mod,p_musteri_sil:!!musteri});
+      const hs=d.querySelector('#havuzHedef');const r=await rpc('talep_temizle',{p_anahtar:AY.k,p_talep:t.id,p_mod:mod,p_musteri_sil:!!musteri,p_etiket:hs?hs.value:'Havuz'});
       kapa();await yukle();
       if(musteri){UI.talep=null;UI.sekme='musteriler';}else UI.asama='Atananlar';
       ciz();
@@ -655,9 +699,30 @@ function silDiyalog(t,musteri){
 }
 function katmanAc(baslik,html){
   $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Kapat">←</button><div>${esc(baslik)}</div></div>${html}</div>`;
-  $('#kapat').onclick=katmanKapat;document.body.style.overflow='hidden';
+  $('#kapat').onclick=()=>{if(UI.acik&&history.state&&history.state.acik===UI.acik)history.back();else katmanKapat();};document.body.style.overflow='hidden';
 }
-function katmanKapat(){$('#katman').innerHTML='';UI.acik=null;document.body.style.overflow='';}
+function katmanKapat(){$('#katman').innerHTML='';UI.acik=null;document.body.style.overflow='';
+  if(!GECMIS.geri&&history.state&&history.state.acik)history.replaceState({...history.state,acik:null},'');}
+/* ---------- tarayıcı geri tuşu ---------- */
+const GECMIS={geri:false};
+function gecmisKaydet(){
+  if(GECMIS.geri)return;
+  const st={sekme:UI.sekme,talep:UI.talep||null,asama:UI.asama||'Atananlar',liste:UI.liste||null,acik:UI.acik||null};
+  const cur=history.state;
+  if(cur&&cur.sekme&&JSON.stringify(cur)===JSON.stringify(st))return;
+  if(!cur||!cur.sekme)history.replaceState(st,'');else history.pushState(st,'');
+}
+window.addEventListener('popstate',e=>{
+  const st=e.state;if(!st||!st.sekme)return;
+  GECMIS.geri=true;
+  try{
+    document.querySelectorAll('.modal').forEach(m=>m.remove());
+    UI.sekme=st.sekme;UI.talep=st.talep;UI.asama=st.asama||'Atananlar';UI.liste=st.liste||UI.liste;
+    if(UI.acik&&!st.acik)katmanKapat();
+    ciz();window.scrollTo(0,0);
+    if(st.acik&&UI.acik!==st.acik)ilanAc(st.acik);
+  }finally{GECMIS.geri=false;}
+});
 
 const FORM=[
   ['paylasim','Paylaşıma açık mı?',['Açık','Kapalı']],
@@ -688,7 +753,7 @@ function formAlan([k,et,tip],g){
 function ilanAc(id,yenile){
   if(!yenile)UI.panel='';
   const i=S.tum.find(x=>x.id===id);if(!i)return katmanKapat();
-  UI.acik=id;
+  UI.acik=id;if(!yenile)gecmisKaydet();
   const kat=document.getElementById('kat');const kaydir=yenile&&kat?kat.scrollTop:0;
   const fotolar=fotoTekil(i.fotolar&&i.fotolar.length?i.fotolar:(i.foto_url?[i.foto_url]:[]));
   const g=i.gorusme||{};
@@ -817,7 +882,7 @@ document.addEventListener('click',e=>{
   else if(d.asama){UI.asama=d.asama;ciz();}
   else if(d.ileri){asamaDegis(UI.talep,+d.ileri,d.hedef||'Sepet');}
   else if(d.geri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.geri,UI.asama==='Elendi'?'Atananlar':ASAMA[k-1]);}
-  else if(d.ele){asamaDegis(UI.talep,+d.ele,'Elendi');}
+  else if(d.ele){cikarDiyalog(UI.talep,+d.ele);}
   else if(d.ac){ilanAc(+d.ac);}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#katman').innerHTML)katmanKapat();});

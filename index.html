@@ -1103,7 +1103,7 @@ const topluRaporAdres=L=>'https://zetaradar.com/lab/toplu/#n='+L.filter(i=>i.ila
 function leafletYukle(){if(window.L)return Promise.resolve();return new Promise((ok,h)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
   const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>h(new Error('Harita yüklenemedi'));document.head.appendChild(s);});}
 async function sepetHaritaCiz(liste){const el=$('#sepetHarita');if(!el)return;try{await leafletYukle();}catch(e){el.textContent=e.message;return;}
-  if(!document.body.contains(el))return;const H=L.map(el,{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(H);
+  if(!document.body.contains(el))return;const H=L.map(el,{scrollWheelZoom:false});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(H);
   const pts=[];liste.forEach((i,n)=>{const k=konumu(i);if(!k)return;pts.push(k);
     L.marker(k,{icon:L.divIcon({className:'snum',html:`<span>${n+1}</span>`,iconSize:[28,28],iconAnchor:[14,14]})}).addTo(H)
      .bindPopup(`<b>${esc(tl(i.fiyat))}</b><br>${esc(ozet(i))}<br><a href="#" data-hac="${i.id}">İlanı aç</a>`);});

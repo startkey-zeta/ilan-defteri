@@ -143,6 +143,7 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .fsel{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:170px}
 .fsel.dolu{border-color:var(--vurgu);background:#eef5f1;font-weight:600}
 .fsel.fiy{width:92px}
+.baglanti a{color:var(--ana);font-weight:600;text-decoration:none}.baglanti a:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -263,9 +264,10 @@ function kart(i,sag,ek){
     ${f?`<img class="foto" loading="lazy" referrerpolicy="no-referrer" src="${esc(f)}" alt="" data-ac="${i.id}">`:`<div class="foto" data-ac="${i.id}"></div>`}
     <div class="ic" data-ac="${i.id}">
       <div class="bas">${esc(adi(i))}</div>
-      <div><span class="fiyat">${esc(tl(i.fiyat))}</span> <span class="alt">${esc(ozet(i))}</span></div>
+      <div><span class="fiyat">${esc(tl(i.fiyat))}</span>${+i.fiyat&&+i.m2?` <span class="alt">(${Math.round(i.fiyat/i.m2).toLocaleString('tr-TR')} TL/m²)</span>`:''} <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
+      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" rel="noopener" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.ilan_no?`${i.url?' · ':''}<a href="https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=${encodeURIComponent(i.ilan_no)}" target="id_revy" rel="noopener" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
       <div>${r.join('')}</div>
     </div>${sag||''}</div>`;
 }
@@ -506,10 +508,15 @@ function dosyaCiz(){
       yeni.push(ana);});
     l=yeni;
   }
+  // sıralama (12.12.2026): fiyat, m² fiyatı, ilan tarihi
+  const ilanT=i=>{const v=i.ilan_tarihi||i.eklendi||'';const d=Date.parse(v);return isNaN(d)?0:d;},m2f=i=>(+i.fiyat&&+i.m2)?i.fiyat/i.m2:null;
+  const SIRA={fa:[i=>+i.fiyat||null,1],fz:[i=>+i.fiyat||null,-1],ma:[m2f,1],mz:[m2f,-1],ty:[ilanT,-1],te:[ilanT,1]};
+  if(SIRA[F.sira]){const [f,y]=SIRA[F.sira];l=l.slice().sort((a,b)=>{const x=f(a.i),z=f(b.i);if(!x&&!z)return 0;if(!x)return 1;if(z==null||!z)return -1;return (x-z)*y;});}
+  const siraSec=`<select class="fsel${F.sira?' dolu':''}" data-df="sira"><option value="">Sırala</option>${[['fa','Fiyat: artan'],['fz','Fiyat: azalan'],['ma','m² fiyatı: artan'],['mz','m² fiyatı: azalan'],['ty','Tarih: en yeni'],['te','Tarih: en eski']].map(([k,y])=>`<option value="${k}"${F.sira===k?' selected':''}>${y}</option>`).join('')}</select>`;
   const mTL=v=>v?String(v/1e6).replace('.',','):'';
   const filtreBar=tum>1||dfAktif?`<div class="arac filtre">${sec('ilce',ilceOps,F.ilce,'İlçe')}${sec('mah',mahOps,F.mah,'Mahalle')}${sec('oda',odaOps,F.oda,'Oda')}${yasSec}${katSec}
       <input class="fsel fiy${F.f1?' dolu':''}" data-df="f1" inputmode="decimal" placeholder="Min M TL" value="${mTL(F.f1)}"><input class="fsel fiy${F.f2?' dolu':''}" data-df="f2" inputmode="decimal" placeholder="Max M TL" value="${mTL(F.f2)}">
-      ${dfAktif?`<button class="cip" id="dfTemizle">✕ Temizle</button>`:''}</div>`:'';
+      ${siraSec}${dfAktif||F.sira?`<button class="cip" id="dfTemizle">✕ Temizle</button>`:''}</div>`:'';
   const dg=(id,hedef,yazi,cls)=>`<button class="kucuk ${cls||''}" data-ileri="${id}" data-hedef="${hedef}">${yazi}</button>`;
   $('#ana').innerHTML=`<div class="dbas" style="--m:${renk(t)}">
       <div class="dbas-ic"><div><div class="dbas-ad">${esc(t.musteri)}${t.durum!=='Aktif'?` <span class="rozet gri">${esc(t.durum)}</span>`:''}</div>

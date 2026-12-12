@@ -350,7 +350,12 @@ const DURUM_SEC=[['son45','Aktif + son 45 günde kalkan'],['aktif','Yalnız yay�
 const kalkanYap=x=>Object.assign({},x,{detaylar:Object.assign({},x.detaylar||{},{'Revy durumu':'Yayından kalkmış'})});
 const son45=k=>k===-1||(k>0&&k>=Date.now()-45*864e5);
 const durumUyar=(i,v)=>{const k=kalkisT(i);v=v||'son45';if(v==='hepsi')return true;if(v==='aktif')return k==null;if(v==='kalkan')return k!=null;if(v==='kalkan45')return k!=null&&son45(k);return k==null||son45(k);};
-function asansor(i){const d=i.detaylar||{};const v=trk(d['Asansör']||d['Asansör var mı?']||'');if(!v)return null;if(/var|evet|mevcut/.test(v))return true;if(/yok|hayır|hayir/.test(v))return false;return null;}
+// asansör: önce ilan detayındaki alan; yoksa başlık ve açıklamada geçen ifade (Revy Excel'inde bu alan yok)
+function asansor(i){const d=i.detaylar||{};const v=trk(d['Asansör']||d['Asansör var mı?']||'');
+  if(v){if(/var|evet|mevcut/.test(v))return true;if(/yok|hayır|hayir/.test(v))return false;}
+  const m=trk((i.baslik||'')+' '+(i.aciklama||''));if(!m.trim())return null;
+  if(/asans[öo]rs[üu]z|asans[öo]r\s*(yok|bulunma|mevcut değil|olmayan)/.test(m))return false;
+  if(/asans[öo]r/.test(m))return true;return null;}
 // 12.12.2026: aynı dairenin farklı portal/ofis ilanları (mükerrer): aynı ilçe+mahalle, oda, kat, fiyat (1.000 TL'ye yuvarlı)
 function mukKey(i){const k=konumParca(i),f=Math.round((+i.fiyat||0)/1000),kt=trk(i.kat||'').replace(/\.?\s*kat[ıi]?$/,'').trim();
   if(!f||!kt||!i.oda)return 'id:'+i.id;return [trk(k.ilce),trk(k.mah),trk(i.oda).replace(/\s/g,''),kt,f].join('|');}

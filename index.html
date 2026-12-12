@@ -281,7 +281,7 @@ function kart(i,sag,ek){
       <div><span class="fiyat">${esc(tl(i.fiyat))}</span>${+i.fiyat&&+i.m2?` <span class="alt">(${Math.round(i.fiyat/i.m2).toLocaleString('tr-TR')} TL/m²)</span>`:''} <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
-      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" rel="noopener" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.revy_url||i.ilan_no?`${i.url?' · ':''}<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy" rel="noopener" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
+      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.revy_url||i.ilan_no?`${i.url?' · ':''}<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
       <div>${r.join('')}</div>
     </div>${sag||''}</div>`;
 }

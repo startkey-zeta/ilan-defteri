@@ -158,6 +158,9 @@ body.cikbar-acik{padding-bottom:70px}
 @media (max-width:700px){.cikbar{flex-wrap:wrap}.cikbar .cb-cip{flex-basis:100%;order:3}.cikbar input{flex:1;width:auto}}
 .neden-bas{font-size:16px;color:var(--ana);margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .toplu{position:sticky;top:0;z-index:5;background:var(--bg,#eef1ef);padding:6px 0}
+.dsekme{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}
+.dsekme button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
+.dsekme button.on{border-color:var(--ana);background:var(--ana);color:#fff}
 </style>
 </head>
 <body>
@@ -268,7 +271,7 @@ function ozet(i){const ham=String((i.detaylar||{})['Bina Yaşı']||'').trim(),y=
 function kart(i,sag,ek){
   const r=(ek||[]).map(x=>`<span class="rozet gri">${esc(x)}</span>`);
   const fd=fiyatDegisim(i);if(fd)r.push(`<span class="rozet ${fd.oran<0?'kirmizi':''}">${fd.oran<0?'↓':'↑'} %${Math.abs(fd.oran).toLocaleString('tr-TR',{maximumFractionDigits:1})} fiyat</span>`);
-  if(i.durum==='pasif')r.push(`<span class="rozet gri">Yayından kalkmış${i.kalkis_tarihi?' '+tarih(i.kalkis_tarihi):''}</span>`);
+  {const k=kalkisT(i);if(i.durum==='pasif'||k!=null)r.push(`<span class="rozet gri">Yayından kalkmış${k?' '+tarih(new Date(k).toISOString().slice(0,10)):''}</span>`);}
   if(kapali(i))r.push('<span class="rozet kirmizi">Paylaşıma kapalı</span>');
   else if((i.gorusme||{}).paylasim==='Açık')r.push('<span class="rozet">Paylaşıma açık</span>');
   
@@ -324,6 +327,18 @@ function katSira(e){const s=trk(e);if(/kot|bodrum/.test(s))return [0,(s.match(/\
   const m=s.match(/^(-?\d+)/);if(m)return [4,+m[1]];if(/en üst/.test(s))return [6,0];return [5,0];}
 const EN_UST='En üst kat';
 const katUyar2=(i,sec)=>{if(!sec||!sec.length)return true;return sec.includes(katEtiket(i))||(sec.includes(EN_UST)&&katGrup(i)==='ust');};
+// yayından kalkış (12.12.2026): kayıtlı kalkış tarihi; yoksa Revy Excel'indeki ilan tarihi + yayın süresi.
+// Excel alındığı gün hâlâ yayında olan ilanda bu toplam o güne denk gelir; 3 günden fazla önce bitiyorsa ilan kalkmıştır.
+function kalkisT(i){if(i.kalkis_tarihi){const d=Date.parse(i.kalkis_tarihi);if(!isNaN(d))return d;}
+  const el=(i.detaylar||{})['Revy durumu'];if(el==='Yayında')return null;
+  if(el==='Yayından kalkmış'){const g=parseInt(String((i.detaylar||{})['Yayın süresi (gün)']||'').replace(/\D/g,''),10),b=Date.parse(i.ilan_tarihi||'');return isNaN(g)||isNaN(b)?-1:b+g*864e5;}
+  const g=parseInt(String((i.detaylar||{})['Yayın süresi (gün)']||'').replace(/\D/g,''),10),b=Date.parse(i.ilan_tarihi||'');
+  if(isNaN(g)||isNaN(b))return i.durum==='pasif'?0:null;
+  const son=b+g*864e5,ref=Date.parse(i.eklendi||'')||Date.now();return son<ref-3*864e5?son:null;}
+const DURUM_SEC=[['son45','Aktif + son 45 günde kalkan'],['aktif','Yalnız yayında olanlar'],['kalkan','Yalnız yayından kalkanlar'],['hepsi','Hepsi (eski kalkanlar dahil)']];
+const son45=k=>k===-1||(k>0&&k>=Date.now()-45*864e5);
+const durumUyar=(i,v)=>{const k=kalkisT(i);v=v||'son45';if(v==='hepsi')return true;if(v==='aktif')return k==null;if(v==='kalkan')return k!=null;if(v==='kalkan45')return k!=null&&son45(k);return k==null||son45(k);};
+function asansor(i){const d=i.detaylar||{};const v=trk(d['Asansör']||d['Asansör var mı?']||'');if(!v)return null;if(/var|evet|mevcut/.test(v))return true;if(/yok|hayır|hayir/.test(v))return false;return null;}
 // 12.12.2026: aynı dairenin farklı portal/ofis ilanları (mükerrer): aynı ilçe+mahalle, oda, kat, fiyat (1.000 TL'ye yuvarlı)
 function mukKey(i){const k=konumParca(i),f=Math.round((+i.fiyat||0)/1000),kt=trk(i.kat||'').replace(/\.?\s*kat[ıi]?$/,'').trim();
   if(!f||!kt||!i.oda)return 'id:'+i.id;return [trk(k.ilce),trk(k.mah),trk(i.oda).replace(/\s/g,''),kt,f].join('|');}
@@ -410,13 +425,13 @@ function excelForm(){
   katmanAc("Excel'den aktar",`<div class="blok">
     <label class="alan">Revy'den indirdiğin Excel dosyası<input type="file" id="xdosya" accept=".xlsx,.xls,.csv"></label>
     <div id="xalan" class="alt" style="margin-top:8px">Dosyayı seç. Okunduktan sonra süzüp aktaracağın ilanları seçeceksin.</div></div>`);
-  let T=[];const F={tur:'',ilce:'',oda:[],f1:'',f2:'',yas:'',kat:''};
+  let T=[];const F={tur:'',ilce:'',oda:[],f1:'',f2:'',yas:'',kat:'',eski:true,yer:'oto'};
   $('#xdosya').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#xalan').textContent='Okunuyor…';
     try{await xlsxYukle();const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
       T=XLSX.utils.sheet_to_json(ws,{defval:''}).map(excelSatir).filter(Boolean);
       if(!T.length){$('#xalan').textContent='Dosyada "İlan Url" sütunu olan satır bulunamadı.';return;}ciz2();}
     catch(er){$('#xalan').textContent='Okunamadı: '+er.message;}};
-  function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2)&&yasUyar(x,F.yas)&&katUyar(x,F.kat));}
+  function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2)&&yasUyar(x,F.yas)&&katUyar(x,F.kat)&&(!F.eski||F.yer==='aktif'||durumUyar(F.yer==='kalkan'?Object.assign({},x,{detaylar:Object.assign({},x.detaylar,{'Revy durumu':'Yayından kalkmış'})}):x,'son45')));}
   function ciz2(){
     const turler=[...new Set(T.map(x=>x._tur).filter(Boolean))],ilceler=[...new Set(T.map(x=>x._ilce).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),odalar=[...new Set(T.map(x=>x.oda).filter(Boolean))].sort();
     const l=liste();const var_=new Set(S.tum.map(i=>i.kaynak+'|'+i.ilan_no));
@@ -424,6 +439,8 @@ function excelForm(){
       <label class="alan">İlan sahibi<select id="xtur"><option value="">Tümü</option>${turler.map(t=>`<option${F.tur===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="alan">İlçe<select id="xilce"><option value="">Tümü</option>${ilceler.map(t=>`<option${F.ilce===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="alan">Oda</label><div class="seg" id="xoda">${odalar.map(o=>`<button type="button" data-v="${esc(o)}" class="${F.oda.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>
+      <label class="alan">Bu liste hangi sekmeye<select id="xyer"><option value="oto"${F.yer==='oto'?' selected':''}>Otomatik (ilan tarihi + yayın süresinden)</option><option value="aktif"${F.yer==='aktif'?' selected':''}>📢 İlandakiler</option><option value="kalkan"${F.yer==='kalkan'?' selected':''}>📦 İlandan kalkanlar</option></select></label>
+      <label class="alan" style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="xeski"${F.eski?' checked':''} style="width:auto"> 45 günden önce yayından kalkanları alma (${T.filter(x=>!durumUyar(x,'son45')).length})</label>
       <div class="ikili"><label class="alan">Bina yaşı<select id="xyas"><option value="">Tümü</option>${YAS_SEC.map(([k,y])=>`<option value="${k}"${F.yas===k?' selected':''}>${y}</option>`).join('')}</select></label><label class="alan">Bulunduğu kat<select id="xkat"><option value="">Tümü</option>${KAT_SEC.map(([k,y])=>`<option value="${k}"${F.kat===k?' selected':''}>${y}</option>`).join('')}</select></label></div>
       <div class="ikili"><label class="alan">Fiyat en az<input id="xf1" inputmode="numeric" value="${esc(F.f1)}"></label><label class="alan">Fiyat en çok<input id="xf2" inputmode="numeric" value="${esc(F.f2)}"></label></div>
       <div style="margin:12px 0 6px;font-weight:650;color:var(--ana)">${l.length} ilan seçili${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length?` (${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length} tanesi zaten defterde)`:''}</div>
@@ -431,11 +448,11 @@ function excelForm(){
       <label class="alan" style="margin-top:10px">Nereye eklensin<select id="xhedef"><option value="e:Havuz">◆ Havuz</option>${(S.listeler||[]).map(L=>`<option value="e:${esc(L.ad)}">◆ Havuz › ${esc(L.ad)}</option>`).join('')}${S.talepler.filter(t=>t.durum==='Aktif').map(t=>`<option value="t:${t.id}">👤 ${esc(t.musteri)}</option>`).join('')}</select></label>
       <button class="btn" id="xaktar" style="margin-top:12px"${l.length?'':' disabled'}>${l.length} ilanı aktar</button>
       <div class="alt" style="margin-top:6px">Fotoğraf ve telefonlar için sonra Revy'de yer imine bas (arama kutusu boşken).</div>`;
-    $('#xtur').onchange=e=>{F.tur=e.target.value;ciz2();};$('#xyas').onchange=e=>{F.yas=e.target.value;ciz2();};$('#xkat').onchange=e=>{F.kat=e.target.value;ciz2();};$('#xilce').onchange=e=>{F.ilce=e.target.value;ciz2();};
+    $('#xtur').onchange=e=>{F.tur=e.target.value;ciz2();};$('#xyas').onchange=e=>{F.yas=e.target.value;ciz2();};$('#xeski').onchange=e=>{F.eski=e.target.checked;ciz2();};$('#xyer').onchange=e=>{F.yer=e.target.value;ciz2();};$('#xkat').onchange=e=>{F.kat=e.target.value;ciz2();};$('#xilce').onchange=e=>{F.ilce=e.target.value;ciz2();};
     $('#xoda').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v,k=F.oda.indexOf(v);if(k>=0)F.oda.splice(k,1);else F.oda.push(v);ciz2();};
     $('#xf1').onchange=e=>{F.f1=e.target.value.replace(/\D/g,'');ciz2();};$('#xf2').onchange=e=>{F.f2=e.target.value.replace(/\D/g,'');ciz2();};
     $('#xaktar').onclick=async()=>{const h=$('#xhedef').value;const talep=h[0]==='t'?h.slice(2):'',etiket=h[0]==='e'?h.slice(2):'';
-      const kay=l.map(({_ilce,_mah,_tur,...x})=>x);let ek=0,mv=0;$('#xaktar').disabled=true;
+      const kay=l.map(({_ilce,_mah,_tur,...x})=>F.yer==='oto'?x:Object.assign({},x,{detaylar:Object.assign({},x.detaylar||{},{'Revy durumu':F.yer==='kalkan'?'Yayından kalkmış':'Yayında'})}));let ek=0,mv=0;$('#xaktar').disabled=true;
       try{for(let i=0;i<kay.length;i+=100){$('#xaktar').textContent=`Aktarılıyor… ${Math.min(i+100,kay.length)}/${kay.length}`;
           const r=await rpc('ilan_toplu_ekle',{p_anahtar:AY.k,p_kayitlar:kay.slice(i,i+100),p_talep:talep||null,p_etiket:etiket||null});ek+=r.eklenen||0;mv+=r.mevcut||0;}
         await yukle();katmanKapat();ciz();alert(`Aktarım tamam: ${ek} yeni ilan eklendi${mv?`, ${mv} tanesi zaten defterdeydi (yerleştirildi)`:''}.\n\nFotoğraf ve telefonlar için Revy'de İlanlar sayfasında, arama kutusu boşken yer imine bas.`);}
@@ -505,15 +522,24 @@ function dosyaCiz(){
   const U=uyanlar(t);
   let l=UI.asama==='Uyan'?U.map(x=>({b:{asama:'Uyan'},i:x.i,ek:x.ek})):bs.filter(b=>G.asamalar.includes(b.asama)).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
   if(UI.dfTalep!==t.id){UI.df={};UI.dfTalep=t.id;}
-  const F=UI.df,tum=l.length,dfAktif=!!(F.ilce||F.mah||F.oda||F.f1||F.f2||F.yas||(F.katlar||[]).length);
+  const F=UI.df,tum=l.length,dfAktif=!!(F.ilce||F.mah||F.oda||F.f1||F.f2||F.yas||(F.katlar||[]).length||F.asan);
   const sec=(ad,ops,v,bos)=>`<select class="fsel${v?' dolu':''}" data-df="${ad}"><option value="">${bos}</option>${ops.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
   const say=(a)=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'tr',{numeric:true}));
   const ilceOps=say(l.map(x=>konumParca(x.i).ilce));
   const mahOps=say(l.filter(x=>!F.ilce||konumParca(x.i).ilce===F.ilce).map(x=>konumParca(x.i).mah));
   const odaOps=say(l.map(x=>x.i.oda));
+  // ilandakiler / ilandan kalkanlar sekmeleri (yalnız İlanlar görünümünde); kalkanlarda varsayılan son 45 gün
+  const dsVar=UI.asama==='Atananlar',durTaban=l.map(x=>x.i);
+  if(UI.dsekme!=='kalkan')UI.dsekme='aktif';if(UI.eski45===undefined)UI.eski45=true;
+  const dsDurum=!dsVar?'hepsi':UI.dsekme==='kalkan'?(UI.eski45?'kalkan45':'kalkan'):'aktif';
+  const tek=a=>UI.mukGoster?a.length:new Set(a.map(mukKey)).size;
+  const aktN=tek(durTaban.filter(i=>durumUyar(i,'aktif'))),kalN=tek(durTaban.filter(i=>durumUyar(i,UI.eski45?'kalkan45':'kalkan'))),eskiN=tek(durTaban.filter(i=>durumUyar(i,'kalkan')&&!durumUyar(i,'kalkan45')));
+  const dsBar=dsVar?`<div class="dsekme"><button class="${UI.dsekme==='aktif'?'on':''}" data-dsekme="aktif">📢 İlandakiler (${aktN})</button><button class="${UI.dsekme==='kalkan'?'on':''}" data-dsekme="kalkan">📦 İlandan kalkanlar (${kalN})</button>${UI.dsekme==='kalkan'&&(eskiN||!UI.eski45)?`<label class="alt" style="display:flex;gap:6px;align-items:center;margin-left:auto"><input type="checkbox" id="eski45"${UI.eski45?' checked':''}> yalnız son 45 gün${eskiN&&UI.eski45?' ('+eskiN+' eski gizli)':''}</label>`:''}</div>`:'';
   const temel=l.filter(({i})=>{const k=konumParca(i),f=+i.fiyat||0;
-    return (!F.ilce||k.ilce===F.ilce)&&(!F.mah||k.mah===F.mah)&&(!F.oda||i.oda===F.oda)&&(!F.f1||f>=F.f1)&&(!F.f2||(f&&f<=F.f2));}).map(x=>x.i);
+    return (!F.ilce||k.ilce===F.ilce)&&(!F.mah||k.mah===F.mah)&&(!F.oda||i.oda===F.oda)&&(!F.f1||f>=F.f1)&&(!F.f2||(f&&f<=F.f2))&&durumUyar(i,dsDurum)&&(!F.asan||asansor(i)===(F.asan==='var'));}).map(x=>x.i);
   F.katlar=F.katlar||[];
+  const asV=durTaban.filter(i=>asansor(i)===true).length,asY=durTaban.filter(i=>asansor(i)===false).length;
+  const asanSec=`<select class="fsel${F.asan?' dolu':''}" data-df="asan"><option value="">Asansör</option><option value="var"${F.asan==='var'?' selected':''}>Asansör var (${asV})</option><option value="yok"${F.asan==='yok'?' selected':''}>Asansör yok (${asY})</option></select>`;
   const yasSec=secOps('yas',YAS_SEC,F.yas,'Bina yaşı',yasUyar,temel.filter(i=>katUyar2(i,F.katlar)));
   const katTaban=temel.filter(i=>yasUyar(i,F.yas)),katSay=new Map();katTaban.forEach(i=>{const e=katEtiket(i);if(e)katSay.set(e,(katSay.get(e)||0)+1);});
   const ustSay=katTaban.filter(i=>katGrup(i)==='ust').length;
@@ -543,7 +569,7 @@ function dosyaCiz(){
   if(SIRA[F.sira]){const [f,y]=SIRA[F.sira];l=l.slice().sort((a,b)=>{const x=f(a.i),z=f(b.i);if(!x&&!z)return 0;if(!x)return 1;if(z==null||!z)return -1;return (x-z)*y;});}
   const siraSec=`<select class="fsel${F.sira?' dolu':''}" data-df="sira"><option value="">Sırala</option>${[['fa','Fiyat: artan'],['fz','Fiyat: azalan'],['ma','m² fiyatı: artan'],['mz','m² fiyatı: azalan'],['ty','Tarih: en yeni'],['te','Tarih: en eski']].map(([k,y])=>`<option value="${k}"${F.sira===k?' selected':''}>${y}</option>`).join('')}</select>`;
   const mTL=v=>v?String(v/1e6).replace('.',','):'';
-  const filtreBar=tum>1||dfAktif?`<div class="arac filtre">${sec('ilce',ilceOps,F.ilce,'İlçe')}${sec('mah',mahOps,F.mah,'Mahalle')}${sec('oda',odaOps,F.oda,'Oda')}${yasSec}${katSec}
+  const filtreBar=tum>1||dfAktif?`<div class="arac filtre">${sec('ilce',ilceOps,F.ilce,'İlçe')}${sec('mah',mahOps,F.mah,'Mahalle')}${sec('oda',odaOps,F.oda,'Oda')}${yasSec}${katSec}${asanSec}
       <input class="fsel fiy${F.f1?' dolu':''}" data-df="f1" inputmode="decimal" placeholder="Min M TL" value="${mTL(F.f1)}"><input class="fsel fiy${F.f2?' dolu':''}" data-df="f2" inputmode="decimal" placeholder="Max M TL" value="${mTL(F.f2)}">
       ${siraSec}${dfAktif||F.sira?`<button class="cip" id="dfTemizle">✕ Temizle</button>`:''}</div>`:'';
   const dg=(id,hedef,yazi,cls)=>`<button class="kucuk ${cls||''}" data-ileri="${id}" data-hedef="${hedef}">${yazi}</button>`;
@@ -556,7 +582,7 @@ function dosyaCiz(){
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
-    ${filtreBar}
+    ${dsBar}${filtreBar}
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
@@ -574,6 +600,8 @@ function dosyaCiz(){
     F[k]=v;if(k==='ilce')F.mah='';ciz();});
   const dt=$('#dfTemizle');if(dt)dt.onclick=()=>{UI.df={};ciz();};
   const mg=$('#mukGoster');if(mg)mg.onclick=()=>{UI.mukGoster=!UI.mukGoster;ciz();};
+  document.querySelectorAll('[data-dsekme]').forEach(b=>b.onclick=()=>{UI.dsekme=b.dataset.dsekme;UI.coklu&&UI.coklu.clear();ciz();});
+  if($('#eski45'))$('#eski45').onchange=e=>{UI.eski45=e.target.checked;ciz();};
   document.querySelectorAll('[data-katsec]').forEach(c=>c.onchange=()=>{const v=c.dataset.katsec;F.katlar=c.checked?[...F.katlar,v]:F.katlar.filter(x=>x!==v);UI.katAcik=true;ciz();});
   if($('#katBos'))$('#katBos').onclick=()=>{F.katlar=[];UI.katAcik=true;ciz();};
   if($('#katTamam'))$('#katTamam').onclick=()=>{UI.katAcik=false;$('#katAcl').open=false;};

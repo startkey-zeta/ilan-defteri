@@ -144,6 +144,11 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .fsel.dolu{border-color:var(--vurgu);background:#eef5f1;font-weight:600}
 .fsel.fiy{width:92px}
 .baglanti a{color:var(--ana);font-weight:600;text-decoration:none}.baglanti a:hover{text-decoration:underline}
+.secim-k{display:flex;gap:4px;align-items:center;justify-content:flex-end;cursor:pointer}
+.cikbar{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#16201d;color:#fff;padding:8px 10px 8px 16px;border-radius:12px;z-index:60;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 20px);flex-wrap:wrap}
+.cikbar button{color:#16201d;background:#fff}
+.cikbar input{border:0;border-radius:8px;padding:7px 10px;min-width:220px;font:inherit}
+.toplu{position:sticky;top:0;z-index:5;background:var(--bg,#eef1ef);padding:6px 0}
 </style>
 </head>
 <body>
@@ -528,14 +533,15 @@ function dosyaCiz(){
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${filtreBar}
+    ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?l.map(({b,i,ek})=>{
       let s='';
       if(b.asama==='Uyan')return kart(i,`<div class="dugmeler"><button class="kucuk ana" data-uyan="${i.id}">+ Listeye ekle</button><button class="kucuk" data-uyan="${i.id}" data-kal="1">+ Ekle, havuzda kalsın</button></div>`,ek);
-      if(b.asama==='Atananlar')s=dg(i.id,'Sepet','🛒 Sepete at','ana')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
+      if(b.asama==='Atananlar')s=dg(i.id,'Sepet','🛒 Sepete at','ana')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`+`<label class="alt secim-k"><input type="checkbox" data-coklu="${i.id}"${(UI.coklu||new Set()).has(i.id)?' checked':''}> seç</label>`;
       else if(b.asama==='Sepet')s=dg(i.id,'Öneri','⭐ Öneriye aktar','ana')+dg(i.id,'Atananlar','← Listeye')+`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`;
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
-      else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
+      else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`;
       return kart(i,`<div class="dugmeler">${s}</div>`,ek);
     }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
@@ -544,6 +550,17 @@ function dosyaCiz(){
     F[k]=v;if(k==='ilce')F.mah='';ciz();});
   const dt=$('#dfTemizle');if(dt)dt.onclick=()=>{UI.df={};ciz();};
   const mg=$('#mukGoster');if(mg)mg.onclick=()=>{UI.mukGoster=!UI.mukGoster;ciz();};
+  // çoklu seçim (12.12.2026): süzülmüş listede seç → sepete at / çıkar
+  if(UI.cokluTalep!==t.id){UI.coklu=new Set();UI.cokluTalep=t.id;}
+  const gorunen=l.map(x=>x.i.id);
+  document.querySelectorAll('[data-coklu]').forEach(c=>c.onchange=()=>{const id=+c.dataset.coklu;if(c.checked)UI.coklu.add(id);else UI.coklu.delete(id);ciz();});
+  if($('#cokluHepsi'))$('#cokluHepsi').onclick=()=>{gorunen.forEach(id=>UI.coklu.add(id));ciz();};
+  if($('#cokluBos'))$('#cokluBos').onclick=()=>{UI.coklu.clear();ciz();};
+  // mükerrer gruptaki kopyalar da birlikte taşınır
+  const kopyalar=ids=>{const k=new Set(ids.map(id=>S.ilanlar.find(i=>i.id===id)).filter(Boolean).map(mukKey));return bs.filter(b=>b.asama==='Atananlar').map(b=>S.ilanlar.find(i=>i.id===b.ilan_id)).filter(i=>i&&k.has(mukKey(i))).map(i=>i.id);};
+  if($('#cokluSepet'))$('#cokluSepet').onclick=()=>{const ids=[...UI.coklu];UI.coklu.clear();topluAsama(t.id,ids,'Sepet','',ids.length+' ilan sepete atıldı');};
+  if($('#cokluCikar'))$('#cokluCikar').onclick=()=>{const ids=kopyalar([...UI.coklu]);UI.coklu.clear();hizliCikar(t.id,ids);};
+  document.querySelectorAll('[data-hizli]').forEach(x=>x.onclick=e=>{e.stopPropagation();const id=+x.dataset.hizli;const b=bs.find(z=>z.ilan_id===id);hizliCikar(t.id,b&&b.asama==='Atananlar'?kopyalar([id]):[id],b&&b.asama);});
   const sb=$('#ilanlariSil');if(sb)sb.onclick=()=>silDiyalog(t,false);
   $('#musteriSil').onclick=()=>silDiyalog(t,true);
   document.querySelectorAll('[data-uyan]').forEach(x=>x.onclick=async()=>{const id=+x.dataset.uyan;
@@ -924,6 +941,29 @@ function ilanAc(id,yenile){
   $('#notEkle').onclick=()=>{const m=$('#notm').value.trim();if(!m)return;islem('not_ekle',{ilan_id:id,talep_id:$('#nott').value,metin:m},'Not eklendi');};
   $('#durumBtn').onclick=()=>islem('ilan_guncelle',{id,durum:i.durum==='pasif'?'aktif':'pasif'},'Güncellendi');
   $('#ilanSil').onclick=async()=>{if(confirm('Bu ilan tamamen silinsin mi? (Tüm dosyalardan ve notlarıyla birlikte)')){await islem('ilan_sil',{id},'Silindi');katmanKapat();}};
+}
+// toplu aşama değişikliği: 8'erli paralel, sonra tek yenileme
+async function topluAsama(talep,ids,asama,neden,mesaj){
+  try{for(let k=0;k<ids.length;k+=8)await Promise.all(ids.slice(k,k+8).map(ilan=>rpc('defter_islem',{p_anahtar:AY.k,p_islem:'asama',p_veri:{talep_id:talep,ilan_id:ilan,asama,neden:neden||''},p_kim:AY.kim})));
+    await yukle();ciz();if(mesaj)toast(mesaj);}catch(e){alert('Kaydedilemedi: '+e.message);}
+}
+// hızlı çıkar: onay yok; altta beliren çubukta neden (isteğe bağlı, Enter ile kaydolur) ve geri al
+async function hizliCikar(talep,ids,onceki){
+  if(!ids.length)return;
+  await topluAsama(talep,ids,'Elendi','');
+  let c=$('#cikBar');if(c)c.remove();
+  c=document.createElement('div');c.id='cikBar';c.className='cikbar';
+  c.innerHTML=`<span>${ids.length} ilan çıkarıldı</span><input id="cikNeden" placeholder="Neden (isteğe bağlı) · Enter" autocomplete="off"><button class="kucuk" id="cikGeri">Geri al</button><button class="kucuk" id="cikKapa">✕</button>`;
+  document.body.appendChild(c);
+  let zaman=setTimeout(()=>kapat(),10000);
+  const inp=c.querySelector('#cikNeden');
+  inp.onfocus=()=>clearTimeout(zaman);
+  let bitti=false;const kapat=()=>{if(bitti)return;bitti=true;clearTimeout(zaman);c.remove();};
+  const kaydet=async()=>{if(bitti)return;const n=inp.value.trim();kapat();if(n)await topluAsama(talep,ids,'Elendi',n,'Neden kaydedildi');};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();kaydet();}if(e.key==='Escape')kapat();};
+  inp.onblur=()=>{if(inp.value.trim())kaydet();};
+  c.querySelector('#cikGeri').onclick=()=>{kapat();topluAsama(talep,ids,onceki&&onceki!=='Elendi'?onceki:'Atananlar','','Geri alındı');};
+  c.querySelector('#cikKapa').onclick=()=>kapat();
 }
 function asamaDegis(talep,ilan,asama){
   let neden='';

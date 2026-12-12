@@ -330,12 +330,16 @@ const katUyar2=(i,sec)=>{if(!sec||!sec.length)return true;return sec.includes(ka
 // yayından kalkış (12.12.2026): kayıtlı kalkış tarihi; yoksa Revy Excel'indeki ilan tarihi + yayın süresi.
 // Excel alındığı gün hâlâ yayında olan ilanda bu toplam o güne denk gelir; 3 günden fazla önce bitiyorsa ilan kalkmıştır.
 function kalkisT(i){if(i.kalkis_tarihi){const d=Date.parse(i.kalkis_tarihi);if(!isNaN(d))return d;}
+  // elle taşıma önce gelir: 'pasif' = ilandan kalkanlar, 'yayinda' = ilandakiler
+  if(i.durum==='pasif'){const d=Date.parse(i.guncellendi||'');return isNaN(d)?-1:d;}
+  if(i.durum==='yayinda')return null;
   const el=(i.detaylar||{})['Revy durumu'];if(el==='Yayında')return null;
   if(el==='Yayından kalkmış'){const g=parseInt(String((i.detaylar||{})['Yayın süresi (gün)']||'').replace(/\D/g,''),10),b=Date.parse(i.ilan_tarihi||'');return isNaN(g)||isNaN(b)?-1:b+g*864e5;}
   const g=parseInt(String((i.detaylar||{})['Yayın süresi (gün)']||'').replace(/\D/g,''),10),b=Date.parse(i.ilan_tarihi||'');
   if(isNaN(g)||isNaN(b))return i.durum==='pasif'?0:null;
   const son=b+g*864e5,ref=Date.parse(i.eklendi||'')||Date.now();return son<ref-3*864e5?son:null;}
 const DURUM_SEC=[['son45','Aktif + son 45 günde kalkan'],['aktif','Yalnız yayında olanlar'],['kalkan','Yalnız yayından kalkanlar'],['hepsi','Hepsi (eski kalkanlar dahil)']];
+const kalkanYap=x=>Object.assign({},x,{detaylar:Object.assign({},x.detaylar||{},{'Revy durumu':'Yayından kalkmış'})});
 const son45=k=>k===-1||(k>0&&k>=Date.now()-45*864e5);
 const durumUyar=(i,v)=>{const k=kalkisT(i);v=v||'son45';if(v==='hepsi')return true;if(v==='aktif')return k==null;if(v==='kalkan')return k!=null;if(v==='kalkan45')return k!=null&&son45(k);return k==null||son45(k);};
 function asansor(i){const d=i.detaylar||{};const v=trk(d['Asansör']||d['Asansör var mı?']||'');if(!v)return null;if(/var|evet|mevcut/.test(v))return true;if(/yok|hayır|hayir/.test(v))return false;return null;}
@@ -425,22 +429,22 @@ function excelForm(){
   katmanAc("Excel'den aktar",`<div class="blok">
     <label class="alan">Revy'den indirdiğin Excel dosyası<input type="file" id="xdosya" accept=".xlsx,.xls,.csv"></label>
     <div id="xalan" class="alt" style="margin-top:8px">Dosyayı seç. Okunduktan sonra süzüp aktaracağın ilanları seçeceksin.</div></div>`);
-  let T=[];const F={tur:'',ilce:'',oda:[],f1:'',f2:'',yas:'',kat:'',eski:true,yer:'oto'};
+  let T=[];const F={tur:'',ilce:'',oda:[],f1:'',f2:'',yas:'',kat:'',eski:true,yer:'aktif'};
   $('#xdosya').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#xalan').textContent='Okunuyor…';
     try{await xlsxYukle();const wb=XLSX.read(await f.arrayBuffer());const ws=wb.Sheets[wb.SheetNames[0]];
       T=XLSX.utils.sheet_to_json(ws,{defval:''}).map(excelSatir).filter(Boolean);
       if(!T.length){$('#xalan').textContent='Dosyada "İlan Url" sütunu olan satır bulunamadı.';return;}ciz2();}
     catch(er){$('#xalan').textContent='Okunamadı: '+er.message;}};
-  function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2)&&yasUyar(x,F.yas)&&katUyar(x,F.kat)&&(!F.eski||F.yer==='aktif'||durumUyar(F.yer==='kalkan'?Object.assign({},x,{detaylar:Object.assign({},x.detaylar,{'Revy durumu':'Yayından kalkmış'})}):x,'son45')));}
+  function liste(){return T.filter(x=>(!F.tur||x._tur===F.tur)&&(!F.ilce||x._ilce===F.ilce)&&(!F.oda.length||F.oda.includes(x.oda))&&(!F.f1||+x.fiyat>=+F.f1)&&(!F.f2||+x.fiyat<=+F.f2)&&yasUyar(x,F.yas)&&katUyar(x,F.kat)&&(!F.eski||F.yer!=='kalkan'||durumUyar(kalkanYap(x),'son45')));}
   function ciz2(){
     const turler=[...new Set(T.map(x=>x._tur).filter(Boolean))],ilceler=[...new Set(T.map(x=>x._ilce).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),odalar=[...new Set(T.map(x=>x.oda).filter(Boolean))].sort();
     const l=liste();const var_=new Set(S.tum.map(i=>i.kaynak+'|'+i.ilan_no));
     $('#xalan').innerHTML=`<div style="color:var(--ink)"><b>${T.length}</b> ilan okundu.</div>
+      <div class="alan"><b>Bu liste hangisi?</b><div class="dsekme" id="xyer" style="margin-top:6px"><button type="button" data-yer="aktif" class="${F.yer==='aktif'?'on':''}">📢 İlandakiler</button><button type="button" data-yer="kalkan" class="${F.yer==='kalkan'?'on':''}">📦 İlandan kalkanlar</button></div></div>
       <label class="alan">İlan sahibi<select id="xtur"><option value="">Tümü</option>${turler.map(t=>`<option${F.tur===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="alan">İlçe<select id="xilce"><option value="">Tümü</option>${ilceler.map(t=>`<option${F.ilce===t?' selected':''}>${esc(t)}</option>`).join('')}</select></label>
       <label class="alan">Oda</label><div class="seg" id="xoda">${odalar.map(o=>`<button type="button" data-v="${esc(o)}" class="${F.oda.includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>
-      <label class="alan">Bu liste hangi sekmeye<select id="xyer"><option value="oto"${F.yer==='oto'?' selected':''}>Otomatik (ilan tarihi + yayın süresinden)</option><option value="aktif"${F.yer==='aktif'?' selected':''}>📢 İlandakiler</option><option value="kalkan"${F.yer==='kalkan'?' selected':''}>📦 İlandan kalkanlar</option></select></label>
-      <label class="alan" style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="xeski"${F.eski?' checked':''} style="width:auto"> 45 günden önce yayından kalkanları alma (${T.filter(x=>!durumUyar(x,'son45')).length})</label>
+      ${F.yer==='kalkan'?`<label class="alan" style="display:flex;gap:8px;align-items:center;flex-direction:row"><input type="checkbox" id="xeski"${F.eski?' checked':''} style="width:auto"> 45 günden önce yayından kalkanları alma (${T.filter(x=>!durumUyar(kalkanYap(x),'son45')).length})</label>`:''}
       <div class="ikili"><label class="alan">Bina yaşı<select id="xyas"><option value="">Tümü</option>${YAS_SEC.map(([k,y])=>`<option value="${k}"${F.yas===k?' selected':''}>${y}</option>`).join('')}</select></label><label class="alan">Bulunduğu kat<select id="xkat"><option value="">Tümü</option>${KAT_SEC.map(([k,y])=>`<option value="${k}"${F.kat===k?' selected':''}>${y}</option>`).join('')}</select></label></div>
       <div class="ikili"><label class="alan">Fiyat en az<input id="xf1" inputmode="numeric" value="${esc(F.f1)}"></label><label class="alan">Fiyat en çok<input id="xf2" inputmode="numeric" value="${esc(F.f2)}"></label></div>
       <div style="margin:12px 0 6px;font-weight:650;color:var(--ana)">${l.length} ilan seçili${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length?` (${l.filter(x=>var_.has(x.kaynak+'|'+x.ilan_no)).length} tanesi zaten defterde)`:''}</div>
@@ -448,11 +452,11 @@ function excelForm(){
       <label class="alan" style="margin-top:10px">Nereye eklensin<select id="xhedef"><option value="e:Havuz">◆ Havuz</option>${(S.listeler||[]).map(L=>`<option value="e:${esc(L.ad)}">◆ Havuz › ${esc(L.ad)}</option>`).join('')}${S.talepler.filter(t=>t.durum==='Aktif').map(t=>`<option value="t:${t.id}">👤 ${esc(t.musteri)}</option>`).join('')}</select></label>
       <button class="btn" id="xaktar" style="margin-top:12px"${l.length?'':' disabled'}>${l.length} ilanı aktar</button>
       <div class="alt" style="margin-top:6px">Fotoğraf ve telefonlar için sonra Revy'de yer imine bas (arama kutusu boşken).</div>`;
-    $('#xtur').onchange=e=>{F.tur=e.target.value;ciz2();};$('#xyas').onchange=e=>{F.yas=e.target.value;ciz2();};$('#xeski').onchange=e=>{F.eski=e.target.checked;ciz2();};$('#xyer').onchange=e=>{F.yer=e.target.value;ciz2();};$('#xkat').onchange=e=>{F.kat=e.target.value;ciz2();};$('#xilce').onchange=e=>{F.ilce=e.target.value;ciz2();};
+    $('#xtur').onchange=e=>{F.tur=e.target.value;ciz2();};$('#xyas').onchange=e=>{F.yas=e.target.value;ciz2();};if($('#xeski'))$('#xeski').onchange=e=>{F.eski=e.target.checked;ciz2();};$('#xyer').onclick=e=>{const b=e.target.closest('[data-yer]');if(!b)return;F.yer=b.dataset.yer;ciz2();};$('#xkat').onchange=e=>{F.kat=e.target.value;ciz2();};$('#xilce').onchange=e=>{F.ilce=e.target.value;ciz2();};
     $('#xoda').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v,k=F.oda.indexOf(v);if(k>=0)F.oda.splice(k,1);else F.oda.push(v);ciz2();};
     $('#xf1').onchange=e=>{F.f1=e.target.value.replace(/\D/g,'');ciz2();};$('#xf2').onchange=e=>{F.f2=e.target.value.replace(/\D/g,'');ciz2();};
     $('#xaktar').onclick=async()=>{const h=$('#xhedef').value;const talep=h[0]==='t'?h.slice(2):'',etiket=h[0]==='e'?h.slice(2):'';
-      const kay=l.map(({_ilce,_mah,_tur,...x})=>F.yer==='oto'?x:Object.assign({},x,{detaylar:Object.assign({},x.detaylar||{},{'Revy durumu':F.yer==='kalkan'?'Yayından kalkmış':'Yayında'})}));let ek=0,mv=0;$('#xaktar').disabled=true;
+      const kay=l.map(({_ilce,_mah,_tur,...x})=>Object.assign({},x,{detaylar:Object.assign({},x.detaylar||{},{'Revy durumu':F.yer==='kalkan'?'Yayından kalkmış':'Yayında'})}));let ek=0,mv=0;$('#xaktar').disabled=true;
       try{for(let i=0;i<kay.length;i+=100){$('#xaktar').textContent=`Aktarılıyor… ${Math.min(i+100,kay.length)}/${kay.length}`;
           const r=await rpc('ilan_toplu_ekle',{p_anahtar:AY.k,p_kayitlar:kay.slice(i,i+100),p_talep:talep||null,p_etiket:etiket||null});ek+=r.eklenen||0;mv+=r.mevcut||0;}
         await yukle();katmanKapat();ciz();alert(`Aktarım tamam: ${ek} yeni ilan eklendi${mv?`, ${mv} tanesi zaten defterdeydi (yerleştirildi)`:''}.\n\nFotoğraf ve telefonlar için Revy'de İlanlar sayfasında, arama kutusu boşken yer imine bas.`);}
@@ -928,7 +932,7 @@ function ilanAc(id,yenile){
         <button type="button" class="acl-btn${Object.keys(g).some(k=>!['guncelleyen','guncelleme'].includes(k)&&g[k])?' dolu':''}" id="gorAc">📋 Danışman görüşmesi</button>
         <button type="button" class="acl-btn${notlar.length?' dolu':''}" id="notAc">📝 Notlar (${notlar.length})</button>
       </div>
-      ${bs.length||(i.havuz_etiket||[]).length?`<div style="margin-top:8px">${bs.map(b=>`<span class="rozet sari">👤 ${esc(talepAd(b.talep_id))} · ${esc(ASAD[b.asama]||b.asama)}</span>${b.asama==='Atananlar'?`<button class="kucuk ana" style="padding:2px 8px;font-size:12px;margin-right:6px" data-sepet="${b.talep_id}">🛒 Sepete at</button>`:''}`).join('')}${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)}</span>`).join('')}</div>`:''}
+      ${bs.length||(i.havuz_etiket||[]).length?`<div style="margin-top:8px">${bs.map(b=>`<span class="rozet sari">👤 ${esc(talepAd(b.talep_id))} · ${esc(ASAD[b.asama]||b.asama)}</span>${b.asama==='Atananlar'?`<button class="kucuk ana" style="padding:2px 8px;font-size:12px;margin-right:6px" data-sepet="${b.talep_id}">🛒 Sepete at</button>`:''}${b.asama!=='Elendi'?`<button class="kucuk kir" style="padding:2px 8px;font-size:12px;margin-right:6px" data-dcik="${b.talep_id}" data-donce="${esc(b.asama)}">Çıkar</button>`:''}`).join('')}${(i.havuz_etiket||[]).map(k=>`<span class="rozet">◆ ${esc(k)}</span>`).join('')}</div>`:''}
     </div>
 
     <div class="blok sahip"><span class="alt" style="white-space:nowrap">İlan sahibi</span>
@@ -966,7 +970,7 @@ function ilanAc(id,yenile){
       </div>`;})()}
 
     <div style="display:flex;gap:8px;margin:10px">
-      <button class="btn ikincil" id="durumBtn">${i.durum==='pasif'?'Aktif olarak işaretle':'Yayından kalktı olarak işaretle'}</button>
+      <button class="btn ikincil" id="durumBtn">${kalkisT(i)!=null?'📢 İlandakilere taşı':'📦 İlandan kalkanlara taşı'}</button>
       <button class="btn tehlike" id="ilanSil">Sil</button></div>`);
   if(kaydir)document.getElementById('kat').scrollTop=kaydir;
 
@@ -981,6 +985,7 @@ function ilanAc(id,yenile){
     islem('ilan_guncelle',{id,gorusme:v},'Görüşme kaydedildi');};
   $('#sahipKaydet').onclick=()=>islem('ilan_guncelle',{id,ilan_sahibi:$('#sahip').value,telefonlar:$('#tels').value.split(',').map(s=>s.trim()).filter(Boolean)},'Kaydedildi');
   const etKaydet=async l=>{try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:l});await yukle();ciz();ilanAc(id,true);toast('Kaydedildi');}catch(er){alert('Kaydedilemedi: '+er.message);}};
+  document.querySelectorAll('[data-dcik]').forEach(x=>x.onclick=()=>{katmanKapat();hizliCikar(+x.dataset.dcik,[id],x.dataset.donce);});
   document.querySelectorAll('[data-sepet]').forEach(x=>x.onclick=()=>islem('asama',{talep_id:+x.dataset.sepet,ilan_id:id,asama:'Sepet'},talepAd(+x.dataset.sepet)+' sepetine eklendi'));
   $('#notAc').onclick=()=>{$('#notModal').hidden=false;document.querySelectorAll('details.acl[data-panel]').forEach(x=>x.open=false);};
   $('#notKapat').onclick=()=>{$('#notModal').hidden=true;};
@@ -995,7 +1000,7 @@ function ilanAc(id,yenile){
   document.querySelectorAll('[data-et]').forEach(c=>c.onchange=()=>{const k=c.dataset.et,l=(i.havuz_etiket||[]).filter(x=>x!==k);if(c.checked)l.push(k);etKaydet(l);});
   $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(v)etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
   $('#notEkle').onclick=()=>{const m=$('#notm').value.trim();if(!m)return;islem('not_ekle',{ilan_id:id,talep_id:$('#nott').value,metin:m},'Not eklendi');};
-  $('#durumBtn').onclick=()=>islem('ilan_guncelle',{id,durum:i.durum==='pasif'?'aktif':'pasif'},'Güncellendi');
+  $('#durumBtn').onclick=()=>{const kal=kalkisT(i)!=null;islem('ilan_guncelle',{id,durum:kal?'yayinda':'pasif'},kal?'İlandakilere taşındı':'İlandan kalkanlara taşındı');};
   $('#ilanSil').onclick=async()=>{if(confirm('Bu ilan tamamen silinsin mi? (Tüm dosyalardan ve notlarıyla birlikte)')){await islem('ilan_sil',{id},'Silindi');katmanKapat();}};
 }
 // toplu aşama değişikliği: 8'erli paralel, sonra tek yenileme

@@ -147,12 +147,15 @@ details summary{cursor:pointer;color:var(--vurgu);font-size:13.5px}
 .fsel.fiy{width:92px}
 .baglanti a{color:var(--ana);font-weight:600;text-decoration:none}.baglanti a:hover{text-decoration:underline}
 .secim-k{display:flex;gap:4px;align-items:center;justify-content:flex-end;cursor:pointer}
-.cikbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:var(--ink,#16201d);border:2px solid var(--ana,#1f7a5a);padding:12px 14px;border-radius:14px;z-index:60;box-shadow:0 10px 32px rgba(0,0,0,.25);width:min(640px,calc(100vw - 20px));display:grid;gap:10px}
-.cikbar .cb-ust{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
-.cikbar .cb-cip{display:flex;gap:6px;flex-wrap:wrap}
-.cikbar .cb-cip .cip{font-size:14px;padding:7px 12px}
-.cikbar .cb-alt{display:flex;gap:8px}
-.cikbar input{flex:1;border:1px solid var(--line,#ccd);border-radius:8px;padding:9px 11px;font:inherit;font-size:15px;color:#16201d;background:#fff}
+.cikbar{position:fixed;left:0;right:0;bottom:0;background:#fff;color:#16201d;border-top:2px solid var(--ana,#1f7a5a);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 -6px 20px rgba(0,0,0,.12);display:flex;gap:8px;align-items:center}
+.cikbar .cb-say{white-space:nowrap}.cikbar .cb-yazi{white-space:nowrap;color:var(--sub,#5a6b64);font-size:13px}
+.cikbar .cb-cip{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:thin;padding:2px 0}
+.cikbar .cb-n{white-space:nowrap;font-size:13px;padding:6px 10px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.cikbar .cb-n i{font-style:normal;color:#a33;font-weight:700;padding:0 2px}
+.cikbar input{width:170px;border:1px solid var(--line,#ccd);border-radius:8px;padding:7px 9px;font:inherit;font-size:14px;color:#16201d;background:#fff}
+.cikbar button{color:#16201d;background:#fff;white-space:nowrap}
+body.cikbar-acik{padding-bottom:70px}
+@media (max-width:700px){.cikbar{flex-wrap:wrap}.cikbar .cb-cip{flex-basis:100%;order:3}.cikbar input{flex:1;width:auto}}
 .neden-bas{font-size:16px;color:var(--ana);margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .toplu{position:sticky;top:0;z-index:5;background:var(--bg,#eef1ef);padding:6px 0}
 </style>
@@ -278,7 +281,7 @@ function kart(i,sag,ek){
       <div><span class="fiyat">${esc(tl(i.fiyat))}</span>${+i.fiyat&&+i.m2?` <span class="alt">(${Math.round(i.fiyat/i.m2).toLocaleString('tr-TR')} TL/m²)</span>`:''} <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
-      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" rel="noopener" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.ilan_no?`${i.url?' · ':''}<a href="https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=${encodeURIComponent(i.ilan_no)}" target="id_revy" rel="noopener" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
+      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" rel="noopener" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.revy_url||i.ilan_no?`${i.url?' · ':''}<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy" rel="noopener" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
       <div>${r.join('')}</div>
     </div>${sag||''}</div>`;
 }
@@ -885,7 +888,7 @@ function ilanAc(id,yenile){
         return p.length?`<div class="tcler">${p.join('')}</div>`:'';})()}
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>
-      <div class="linkler">${portal?`<a href="${esc(portal)}" target="ilan_portal">Portalda aç ↗</a>`:''}${i.revy_url?`<a href="${esc(i.revy_url)}" target="ilan_portal">Revy'de aç ↗</a>`:''}
+      <div class="linkler">${portal?`<a href="${esc(portal)}" target="id_portal">Portalda aç ↗</a>`:''}${i.revy_url||i.ilan_no?`<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy">Revy'de aç ↗</a>`:''}
         <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
           ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
           ${(i.havuz_etiket||[]).length?`<label style="border-top:1px solid var(--line);margin-top:4px"><input type="checkbox" id="havuzKalsin"> Havuzda da kalsın</label>`:''}
@@ -972,30 +975,30 @@ async function topluAsama(talep,ids,asama,neden,mesaj){
   try{for(let k=0;k<ids.length;k+=8)await Promise.all(ids.slice(k,k+8).map(ilan=>rpc('defter_islem',{p_anahtar:AY.k,p_islem:'asama',p_veri:{talep_id:talep,ilan_id:ilan,asama,neden:neden||''},p_kim:AY.kim})));
     await yukle();ciz();if(mesaj)toast(mesaj);}catch(e){alert('Kaydedilemedi: '+e.message);}
 }
-// hızlı çıkar: onay yok; altta beliren çubukta neden seçilir (tek tık) ya da yazılır; Çıkarılanlar nedenlere göre gruplanır
+// hızlı çıkar: onay yok. Altta ince bir şerit açılır; neden seçmek isteğe bağlı (tek tık). Şerit dışına tıklayınca
+// (örn. bir sonraki "Çıkar") kendiliğinden kapanır, sayfayı kapatmaz; liste şeridin üstünde kalacak kadar alttan boşluk bırakılır.
 const NEDEN_HAZIR=['Pahalı','Konum uygun değil','Kat uygun değil','Bina eski','Plan / oda uygun değil','Paylaşıma kapalı','Satılmış / kalkmış'];
-function nedenler(){const k=new Map();S.baglar.forEach(b=>{const n=String(b.neden||'').trim();if(n)k.set(n,(k.get(n)||0)+1);});
-  return [...new Set([...[...k.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),...NEDEN_HAZIR])].slice(0,12);}
+const gizliNeden=()=>{try{return JSON.parse(localStorage.getItem('ilandefteri_gizli_neden')||'[]')}catch(e){return []}};
+function nedenler(){const g=gizliNeden(),k=new Map();S.baglar.forEach(b=>{const n=String(b.neden||'').trim();if(n&&!g.includes(n))k.set(n,(k.get(n)||0)+1);});
+  return [...new Set([...[...k.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]),...NEDEN_HAZIR])].slice(0,14);}
+function cikBarKapat(){const c=$('#cikBar');if(c){c.remove();document.body.classList.remove('cikbar-acik');}document.removeEventListener('pointerdown',cikBarDis,true);}
+function cikBarDis(e){const c=$('#cikBar');if(c&&!c.contains(e.target))cikBarKapat();}
 async function hizliCikar(talep,ids,onceki){
   if(!ids.length)return;
-  let c=$('#cikBar');if(c)c.remove();
+  cikBarKapat();
   await topluAsama(talep,ids,'Elendi','');
-  c=document.createElement('div');c.id='cikBar';c.className='cikbar';
-  c.innerHTML=`<div class="cb-ust"><b>${ids.length} ilan çıkarıldı.</b> <span>Nedenini seç (isteğe bağlı):</span><span style="flex:1"></span><button class="kucuk" id="cikGeri">↩ Geri al</button><button class="kucuk" id="cikKapa" title="Kapat">✕</button></div>
-    <div class="cb-cip">${nedenler().map(n=>`<button class="cip" data-neden="${esc(n)}">${esc(n)}</button>`).join('')}</div>
-    <div class="cb-alt"><input id="cikNeden" placeholder="ya da yeni neden yaz…" autocomplete="off"><button class="kucuk ana" id="cikKaydet">Kaydet</button></div>`;
-  document.body.appendChild(c);
-  let bitti=false,zaman=null;
-  const kapat=()=>{if(bitti)return;bitti=true;clearTimeout(zaman);c.remove();};
-  const sure=()=>{clearTimeout(zaman);zaman=setTimeout(kapat,30000);};sure();
-  c.onmouseenter=()=>clearTimeout(zaman);c.onmouseleave=()=>{if(document.activeElement!==inp)sure();};
-  const inp=c.querySelector('#cikNeden');inp.onfocus=()=>clearTimeout(zaman);
-  const kaydet=async n=>{n=String(n||'').trim();if(bitti||!n)return;kapat();await topluAsama(talep,ids,'Elendi',n,'Neden: '+n);};
-  c.querySelectorAll('[data-neden]').forEach(b=>b.onclick=()=>kaydet(b.dataset.neden));
-  c.querySelector('#cikKaydet').onclick=()=>kaydet(inp.value);
-  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();kaydet(inp.value);}if(e.key==='Escape')kapat();};
-  c.querySelector('#cikGeri').onclick=()=>{kapat();topluAsama(talep,ids,onceki&&onceki!=='Elendi'?onceki:'Atananlar','','Geri alındı');};
-  c.querySelector('#cikKapa').onclick=kapat;
+  const c=document.createElement('div');c.id='cikBar';c.className='cikbar';
+  c.innerHTML=`<b class="cb-say">${ids.length} ilan çıkarıldı</b><span class="cb-yazi">Neden (isteğe bağlı):</span>
+    <div class="cb-cip">${nedenler().map(n=>`<span class="cip cb-n" data-neden="${esc(n)}">${esc(n)}${NEDEN_HAZIR.includes(n)?'':`<i data-gizle="${esc(n)}" title="Bu nedeni öneriden kaldır">×</i>`}</span>`).join('')}</div>
+    <input id="cikNeden" placeholder="yeni neden + Enter" autocomplete="off"><button class="kucuk" id="cikGeri">↩ Geri al</button><button class="kucuk" id="cikKapa" title="Kapat">✕</button>`;
+  document.body.appendChild(c);document.body.classList.add('cikbar-acik');
+  setTimeout(()=>document.addEventListener('pointerdown',cikBarDis,true),0);
+  const inp=c.querySelector('#cikNeden');
+  const kaydet=async n=>{n=String(n||'').trim();if(!n)return;cikBarKapat();await topluAsama(talep,ids,'Elendi',n,'Neden: '+n);};
+  c.querySelectorAll('[data-neden]').forEach(b=>b.onclick=e=>{if(e.target.dataset.gizle){const g=gizliNeden();g.push(e.target.dataset.gizle);try{localStorage.setItem('ilandefteri_gizli_neden',JSON.stringify(g))}catch(x){}b.remove();return;}kaydet(b.dataset.neden);});
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();kaydet(inp.value);}if(e.key==='Escape')cikBarKapat();};
+  c.querySelector('#cikGeri').onclick=()=>{cikBarKapat();topluAsama(talep,ids,onceki&&onceki!=='Elendi'?onceki:'Atananlar','','Geri alındı');};
+  c.querySelector('#cikKapa').onclick=cikBarKapat;
 }
 function asamaDegis(talep,ilan,asama){
   let neden='';

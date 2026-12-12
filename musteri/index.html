@@ -7,6 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <title>Sizin için seçtiğimiz evler</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{--bg:#f3f1ec;--card:#fff;--ink:#17211e;--soft:#5f6b66;--line:#e2ded6;--ana:#14322b;--vurgu:#1f7a5c;--kir:#b4232c;--sari:#c98a00;--r:14px}
 *{box-sizing:border-box;min-width:0}
@@ -55,6 +57,19 @@ main{padding:16px 12px 120px}
 .buyuk{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:grid;place-items:center;cursor:zoom-out}
 .buyuk img{max-width:100vw;max-height:100vh;object-fit:contain}
 footer{text-align:center;color:var(--soft);font-size:12px;margin-top:24px}
+.harita{height:340px;border-radius:var(--r);border:1px solid var(--line);margin-bottom:18px;z-index:0}
+.mnum span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#14322b;color:#fff;font:700 14px system-ui;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
+.mnum.on span{background:#c4532f}
+.hgit{background:none;border:0;color:var(--vurgu);font-weight:600;padding:0;cursor:pointer;font-size:14px;margin-left:6px}
+.emsal{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#faf9f6}
+.emsal summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;gap:8px;align-items:center;font-size:14px}
+.emsal summary::-webkit-details-marker{display:none}
+.emsal summary b{font-size:15px}.emsal summary .ok2{margin-left:auto;color:var(--soft);font-size:13px}
+.emsal .gv{padding:0 12px 12px;font-size:14px}
+.emsal table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.emsal td,.emsal th{padding:5px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.emsal th{color:var(--soft);font-weight:600}.emsal td:first-child,.emsal th:first-child{text-align:left}
+.ey{color:#1f7a5c}.ep{color:#b5541c}.eo{color:#5f6b66}
 </style>
 </head>
 <body>
@@ -77,12 +92,31 @@ let V=null;const T={};
 const TK={'Beğendim':'t1','Görmek istiyorum':'t2','İlgilenmiyorum':'t3'};
 const TEPKI=[['Beğendim','👍'],['Görmek istiyorum','👀'],['İlgilenmiyorum','✕']];
 function katYaz(k){k=String(k||'').trim();return /^\d+$/.test(k)?k+'. kat':k;}
+// emsal özeti (Zeta Radar toplu emsal raporundan): fiyatın çevredeki benzer evlerin ortasına göre konumu
+function emsalKart(i){const E=(i.detaylar||{}).Emsal;if(!E||!E.n||E.fark==null)return '';
+  const f=E.fark,yon=Math.abs(f)<=3?['eo','benzer evlerin ortalamasında']:f<0?['ey','benzer evlerin ortalamasından %'+Math.abs(f)+' uygun']:['ep','benzer evlerin ortalamasından %'+f+' yüksek'];
+  const TLm=v=>v?Math.round(v).toLocaleString('tr-TR'):'–';
+  const satir=(E.emsal||[]).map(x=>`<tr><td>${esc([x.kat&&katYaz(x.kat),x.yas&&x.yas+' yaş'].filter(Boolean).join(' · ')||'—')}</td><td>${esc(M(x.f))}</td><td>${x.m2?Math.round(x.m2)+' m²':''}</td><td>${TLm(x.m2f)}</td><td>${x.mes!=null?x.mes+' m':''}</td><td>${x.s==='ilanda'?'satışta':'kalktı'}</td></tr>`).join('');
+  return `<details class="emsal"><summary><span>📊</span><span>Çevredeki <b>${E.n}</b> benzer eve göre: <b class="${yon[0]}">${yon[1]}</b></span><span class="ok2">ayrıntı ▾</span></summary><div class="gv">
+    <div>Bu evin metrekare fiyatı <b>${TLm(E.m2f)} TL</b>. ${E.yr||400} m çevredeki benzer evlerde (aynı oda sayısı, yakın yaş ve kat) metrekare fiyatının ortası <b>${TLm(E.q50)} TL</b>${E.q25?`, makul aralık ${TLm(E.q25)}–${TLm(E.q50)} TL`:''}.</div>
+    ${E.kira?`<div style="margin-top:6px">Çevrede benzer evlerin kirası ayda yaklaşık <b>${TLm(E.kira)} TL</b>; bu fiyatla ev kendini ${String(E.am).replace('.',',')} yılda amorti eder${E.ilce_am?` (ilçe ortalaması ${String(E.ilce_am).replace('.',',')} yıl)`:''}.</div>`:''}
+    ${satir?`<div style="overflow-x:auto"><table><thead><tr><th>Benzer ev</th><th>Fiyat</th><th>m²</th><th>TL/m²</th><th>Uzak.</th><th>Durum</th></tr></thead><tbody>${satir}</tbody></table></div>`:''}
+    <div style="color:var(--soft);font-size:12px;margin-top:6px">İlan fiyatlarından hesaplanmıştır (${esc(E.t||'')}); satış fiyatı pazarlıkla değişebilir.</div></div></details>`;}
+let HARITA=null;const IS={};
+function haritaCiz(L){const el=$('#harita');if(!el||!window.L)return;
+  HARITA=window.L.map(el,{scrollWheelZoom:false});window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(HARITA);
+  const pts=[];L.forEach((i,n)=>{const k=(i.detaylar||{}).Konum;if(!k||!+k.lat)return;const p=[+k.lat,+k.lng];pts.push(p);
+    IS[i.id]=window.L.marker(p,{icon:window.L.divIcon({className:'mnum',html:'<span>'+(n+1)+'</span>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(HARITA)
+      .bindPopup('<b>'+(n+1)+'. ev · '+esc(M(i.fiyat))+'</b><br>'+esc([i.oda,i.m2&&Math.round(i.m2)+' m²'].filter(Boolean).join(' · '))+'<br><a href="#ev'+i.id+'">Eve git ↓</a>');});
+  if(pts.length===1)HARITA.setView(pts[0],16);else HARITA.fitBounds(pts,{padding:[30,30],maxZoom:17});}
 function ciz(){
   const L=V.ilanlar||[];
   $('#bas').textContent=(V.musteri?'Merhaba '+V.musteri+', ':'')+'sizin için seçtiğimiz '+L.length+' ev';
   $('#altbas').textContent='Her evi inceleyip beğendiklerinizi işaretleyin, isterseniz not bırakın. Seçimleriniz otomatik kaydedilir.'+(V.danisman?' · Hazırlayan: '+V.danisman:'');
   if(!L.length){$('#ana').innerHTML='<div class="durum">Bu listede ilan yok.</div>';return;}
-  $('#ana').innerHTML=L.map((i,n)=>{
+  const konum=i=>{const k=(i.detaylar||{}).Konum;return k&&+k.lat&&+k.lng?[+k.lat,+k.lng]:null;};
+  const haritaVar=L.some(konum);
+  $('#ana').innerHTML=(haritaVar?'<div id="harita" class="harita"></div>':'')+L.map((i,n)=>{
     const f=i.fotolar||[],d=i.detaylar||{},t=T[i.id]||{};
     const cip=[d['Bina Yaşı']&&'Bina yaşı: '+d['Bina Yaşı'],d['Kat Sayısı']&&d['Kat Sayısı']+' katlı bina',d['Isıtma'],d['Asansör']&&'Asansör: '+d['Asansör'],d['Otopark']&&'Otopark: '+d['Otopark'],
       (d['Site içerisinde']||d['Site İçerisinde'])&&'Site içi: '+(d['Site içerisinde']||d['Site İçerisinde']),d['Eşyalı']&&'Eşyalı: '+d['Eşyalı'],d['Kullanım Durumu'],(d['Aidat']||d['Aidat (TL)'])&&'Aidat: '+(d['Aidat']||d['Aidat (TL)']),d['Banyo Sayısı']&&d['Banyo Sayısı']+' banyo',d['Balkon']&&'Balkon: '+d['Balkon']].filter(Boolean);
@@ -91,14 +125,17 @@ function ciz(){
       <div class="ic">
         <div class="fiyat">${esc(M(i.fiyat))}</div>
         <div class="ozet">${esc([i.oda,i.m2&&Math.round(i.m2)+' m²',katYaz(i.kat)].filter(Boolean).join(' · '))}</div>
-        <div class="yer">📍 ${esc(i.konum||'')}</div>
+        <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}</div>
         ${cip.length?`<div class="cipler">${cip.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
+        ${emsalKart(i)}
         ${i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}
         <div class="tepki">${TEPKI.map(([k,s])=>`<button data-ev="${i.id}" data-t="${k}" class="${t.tepki===k?'on':''}"><span>${s}</span>${k}</button>`).join('')}</div>
         <textarea class="not" data-not="${i.id}" rows="1" placeholder="Notunuz (isteğe bağlı)">${esc(t.notu||'')}</textarea>
         <div class="kayit" id="ky${i.id}"></div>
       </div></article>`;}).join('')+`<footer>Bu sayfa yalnız sizin için hazırlandı${V.son_tarih?' · '+new Date(V.son_tarih).toLocaleDateString('tr-TR')+' tarihine kadar açık':''}.</footer>`;
   ozetYaz();
+  if(haritaVar)haritaCiz(L);
+  document.querySelectorAll('[data-hgit]').forEach(b=>b.onclick=()=>{const m=IS[b.dataset.hgit];if(!m||!HARITA)return;$('#harita').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{HARITA.setView(m.getLatLng(),17);m.openPopup();},350);});
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=+b.dataset.ev,t=T[id]||(T[id]={});t.tepki=t.tepki===b.dataset.t?'':b.dataset.t;kaydet(id);
     const ev=$('#ev'+id);ev.className='ev '+(TK[t.tepki]||'');ev.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===t.tepki));ozetYaz();});
   document.querySelectorAll('[data-not]').forEach(a=>{let z;a.oninput=()=>{clearTimeout(z);z=setTimeout(()=>{const id=+a.dataset.not;(T[id]||(T[id]={})).notu=a.value;kaydet(id);},800);};});
@@ -133,4 +170,3 @@ $('#gonder').onclick=async()=>{
 </script>
 </body>
 </html>
-

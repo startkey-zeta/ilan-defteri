@@ -161,6 +161,14 @@ body.cikbar-acik{padding-bottom:70px}
 .dsekme{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}
 .dsekme button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer;color:var(--ink)}
 .dsekme button.on{border-color:var(--ana);background:var(--ana);color:#fff}
+@media (min-width:900px){
+  #katman:not(:empty)::before{content:'';position:fixed;inset:0;background:rgba(10,20,16,.5);z-index:19;cursor:pointer}
+  .katman{inset:auto;top:28px;bottom:28px;left:50%;width:min(1080px,92vw);transform:translateX(-50%);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .katman .kbas{border-radius:14px 14px 0 0}
+}
+.katman .kbas .kdon{font-size:15px;font-weight:600;white-space:nowrap}
+.katman .kbas #kapat2{font-size:18px}
+@media (max-width:600px){.katman .kbas .kdon span{display:none}}
 </style>
 </head>
 <body>
@@ -840,10 +848,14 @@ function silDiyalog(t,musteri){
   };
 }
 function katmanAc(baslik,html){
-  $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Kapat">←</button><div>${esc(baslik)}</div></div>${html}</div>`;
+  if(!$('#katman').innerHTML)UI.kaydirma=window.scrollY;
+  $('#katman').innerHTML=`<div class="katman" id="kat"><div class="kbas"><button id="kapat" aria-label="Listeye dön" class="kdon">← <span>Listeye dön</span></button><div>${esc(baslik)}</div><button id="kapat2" aria-label="Kapat">✕</button></div>${html}</div>`;
+  $('#kapat2').onclick=()=>$('#kapat').click();
+  $('#katman').onclick=e=>{if(e.target.id==='katman')$('#kapat').click();};
   $('#kapat').onclick=()=>{if(UI.acik&&history.state&&history.state.acik===UI.acik)history.back();else katmanKapat();};document.body.style.overflow='hidden';
 }
-function katmanKapat(){$('#katman').innerHTML='';UI.acik=null;document.body.style.overflow='';
+function katmanKapat(){const acikti=!!$('#katman').innerHTML;$('#katman').innerHTML='';UI.acik=null;document.body.style.overflow='';
+  if(acikti&&UI.kaydirma!=null){const y=UI.kaydirma;requestAnimationFrame(()=>window.scrollTo(0,y));}
   if(!GECMIS.geri&&history.state&&history.state.acik)history.replaceState({...history.state,acik:null},'');}
 /* ---------- tarayıcı geri tuşu ---------- */
 const GECMIS={geri:false};
@@ -860,8 +872,10 @@ window.addEventListener('popstate',e=>{
   try{
     document.querySelectorAll('.modal').forEach(m=>m.remove());
     UI.sekme=st.sekme;UI.talep=st.talep;UI.asama=st.asama||'Atananlar';UI.liste=st.liste||UI.liste;
+    // yalnız ilan kapandıysa (aynı liste): listeyi yeniden çiz ama kaldığın yere dön
+    const ayni=UI.acik&&!st.acik;
     if(UI.acik&&!st.acik)katmanKapat();
-    ciz();window.scrollTo(0,0);
+    ciz();if(ayni&&UI.kaydirma!=null){const y=UI.kaydirma;requestAnimationFrame(()=>window.scrollTo(0,y));}else window.scrollTo(0,0);
     if(st.acik&&UI.acik!==st.acik)ilanAc(st.acik);
   }finally{GECMIS.geri=false;}
 });

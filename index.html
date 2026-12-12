@@ -301,6 +301,9 @@ const katUyar=(i,v)=>{if(!v)return true;const o=KAT_SEC.find(x=>x[0]===v);const 
 const yasUyar=(i,v)=>{if(!v)return true;const o=YAS_SEC.find(x=>x[0]===v);const y=binaYasi(i);return !!(o&&y!=null&&o[2](y));};
 // seçenek listesi: her seçeneğin yanında o an kaç ilan uyduğu; uymayanlar gösterilmez
 const secOps=(ad,SEC,v,bos,uy,a)=>`<select class="fsel${v?' dolu':''}" data-df="${ad}"><option value="">${bos}</option>${SEC.map(([k,y])=>{const n=a.filter(x=>uy(x,k)).length;return n||k===v?`<option value="${k}"${k===v?' selected':''}>${y} (${n})</option>`:'';}).join('')}</select>`;
+// 12.12.2026: aynı dairenin farklı portal/ofis ilanları (mükerrer): aynı ilçe+mahalle, oda, kat, fiyat (1.000 TL'ye yuvarlı)
+function mukKey(i){const k=konumParca(i),f=Math.round((+i.fiyat||0)/1000),kt=trk(i.kat||'').replace(/\.?\s*kat[ıi]?$/,'').trim();
+  if(!f||!kt||!i.oda)return 'id:'+i.id;return [trk(k.ilce),trk(k.mah),trk(i.oda).replace(/\s/g,''),kt,f].join('|');}
 function odaSayi(o){const m=String(o||'').match(/(\d+)(?:[.,]5)?\s*\+\s*(\d)/);return m?[+m[1],+m[2]]:null;}
 function eslesir(i,K){
   const ek=[];const kon=trk(i.konum||'');
@@ -490,6 +493,19 @@ function dosyaCiz(){
   const yasSec=secOps('yas',YAS_SEC,F.yas,'Bina yaşı',yasUyar,temel.filter(i=>katUyar(i,F.kat)));
   const katSec=secOps('kat',KAT_SEC,F.kat,'Bulunduğu kat',katUyar,temel.filter(i=>yasUyar(i,F.yas)));
   l=l.filter(({i})=>temel.includes(i)&&yasUyar(i,F.yas)&&katUyar(i,F.kat));
+  // mükerrerleri tek kartta topla; kopyalardan biri ileri aşamadaysa (sepet/öneri/çıkarılan) listede tekrar görünmez
+  let mukGizli=0;
+  if(UI.asama!=='Uyan'&&!UI.mukGoster){
+    const ileri=new Set(bs.filter(b=>!G.asamalar.includes(b.asama)).map(b=>S.ilanlar.find(i=>i.id===b.ilan_id)).filter(Boolean).map(mukKey));
+    const grup=new Map();
+    l.forEach(x=>{const k=mukKey(x.i);if(!grup.has(k))grup.set(k,[]);grup.get(k).push(x);});
+    const yeni=[];
+    grup.forEach((g,k)=>{if(UI.asama==='Atananlar'&&!k.startsWith('id:')&&ileri.has(k)){mukGizli+=g.length;return;}
+      const ana=g.find(x=>kapak(x.i))||g[0];
+      if(g.length>1){mukGizli+=g.length-1;ana.ek=[...(ana.ek||[]),'Aynı ilan '+(g.length-1)+' kez daha: '+g.filter(x=>x!==ana).map(x=>x.i.kaynak+(x.i.ilan_no?' #'+x.i.ilan_no:'')).join(', ')];}
+      yeni.push(ana);});
+    l=yeni;
+  }
   const mTL=v=>v?String(v/1e6).replace('.',','):'';
   const filtreBar=tum>1||dfAktif?`<div class="arac filtre">${sec('ilce',ilceOps,F.ilce,'İlçe')}${sec('mah',mahOps,F.mah,'Mahalle')}${sec('oda',odaOps,F.oda,'Oda')}${yasSec}${katSec}
       <input class="fsel fiy${F.f1?' dolu':''}" data-df="f1" inputmode="decimal" placeholder="Min M TL" value="${mTL(F.f1)}"><input class="fsel fiy${F.f2?' dolu':''}" data-df="f2" inputmode="decimal" placeholder="Max M TL" value="${mTL(F.f2)}">
@@ -503,7 +519,7 @@ function dosyaCiz(){
       ${(t.detay||{}).tel?`<div class="alt">☎ <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}</div>
       <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
-    <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
+    <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${filtreBar}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?l.map(({b,i,ek})=>{
@@ -513,13 +529,14 @@ function dosyaCiz(){
       else if(b.asama==='Sepet')s=dg(i.id,'Öneri','⭐ Öneriye aktar','ana')+dg(i.id,'Atananlar','← Listeye')+`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`;
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-ele="${i.id}">Çıkar</button>`;
-      return kart(i,`<div class="dugmeler">${s}</div>`);
+      return kart(i,`<div class="dugmeler">${s}</div>`,ek);
     }).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
   document.querySelectorAll('[data-df]').forEach(el=>el.onchange=()=>{const k=el.dataset.df;let v=el.value.trim();
     if(k==='f1'||k==='f2'){v=parseFloat(v.replace(/\./g,'').replace(',','.'))||0;if(v&&v<1000)v=Math.round(v*1e6);}
     F[k]=v;if(k==='ilce')F.mah='';ciz();});
   const dt=$('#dfTemizle');if(dt)dt.onclick=()=>{UI.df={};ciz();};
+  const mg=$('#mukGoster');if(mg)mg.onclick=()=>{UI.mukGoster=!UI.mukGoster;ciz();};
   const sb=$('#ilanlariSil');if(sb)sb.onclick=()=>silDiyalog(t,false);
   $('#musteriSil').onclick=()=>silDiyalog(t,true);
   document.querySelectorAll('[data-uyan]').forEach(x=>x.onclick=async()=>{const id=+x.dataset.uyan;

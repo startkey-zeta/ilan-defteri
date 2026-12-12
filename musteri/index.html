@@ -70,6 +70,18 @@ footer{text-align:center;color:var(--soft);font-size:12px;margin-top:24px}
 .emsal td,.emsal th{padding:5px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
 .emsal th{color:var(--soft);font-weight:600}.emsal td:first-child,.emsal th:first-child{text-align:left}
 .ey{color:#1f7a5c}.ep{color:#b5541c}.eo{color:#5f6b66}
+.ozellik{font-size:14px;color:#33403b;margin:8px 0 2px}
+.piyasa{margin-top:12px;border:1px solid #d9e4de;background:#f5faf7;border-radius:12px;padding:10px 12px;font-size:14px}
+.piyasa .pb{font-weight:700;color:var(--ana);margin-bottom:6px}
+.piyasa .ps{display:flex;gap:10px;padding:4px 0;border-top:1px dashed #dbe5df}
+.piyasa .ps>span:first-child{flex:0 0 118px;color:var(--soft)}
+.alt2{color:var(--soft);font-size:13px}
+.gst{margin:8px 0 2px}.gst-c{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,#2f7d4f,#d9d4c7 50%,#c4532f)}
+.gst-c span{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fff;border:3px solid var(--ana)}
+.gst-y{display:flex;justify-content:space-between;font-size:11px;color:var(--soft);margin-top:3px}
+.benzer{margin-top:6px}.benzer summary{cursor:pointer;color:var(--vurgu);font-weight:600;list-style:none}.benzer summary::-webkit-details-marker{display:none}
+.benzer table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.benzer td,.benzer th{padding:5px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.benzer th{color:var(--soft);font-weight:600}.benzer td:first-child,.benzer th:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -92,16 +104,28 @@ let V=null;const T={};
 const TK={'Beğendim':'t1','Görmek istiyorum':'t2','İlgilenmiyorum':'t3'};
 const TEPKI=[['Beğendim','👍'],['Görmek istiyorum','👀'],['İlgilenmiyorum','✕']];
 function katYaz(k){k=String(k||'').trim();return /^\d+$/.test(k)?k+'. kat':k;}
-// emsal özeti (Zeta Radar toplu emsal raporundan): fiyatın çevredeki benzer evlerin ortasına göre konumu
-function emsalKart(i){const E=(i.detaylar||{}).Emsal;if(!E||!E.n||E.fark==null)return '';
-  const f=E.fark,yon=Math.abs(f)<=3?['eo','benzer evlerin ortalamasında']:f<0?['ey','benzer evlerin ortalamasından %'+Math.abs(f)+' uygun']:['ep','benzer evlerin ortalamasından %'+f+' yüksek'];
-  const TLm=v=>v?Math.round(v).toLocaleString('tr-TR'):'–';
-  const satir=(E.emsal||[]).map(x=>`<tr><td>${esc([x.kat&&katYaz(x.kat),x.yas&&x.yas+' yaş'].filter(Boolean).join(' · ')||'—')}</td><td>${esc(M(x.f))}</td><td>${x.m2?Math.round(x.m2)+' m²':''}</td><td>${TLm(x.m2f)}</td><td>${x.mes!=null?x.mes+' m':''}</td><td>${x.s==='ilanda'?'satışta':'kalktı'}</td></tr>`).join('');
-  return `<details class="emsal"><summary><span>📊</span><span>Çevredeki <b>${E.n}</b> benzer eve göre: <b class="${yon[0]}">${yon[1]}</b></span><span class="ok2">ayrıntı ▾</span></summary><div class="gv">
-    <div>Bu evin metrekare fiyatı <b>${TLm(E.m2f)} TL</b>. ${E.yr||400} m çevredeki benzer evlerde (aynı oda sayısı, yakın yaş ve kat) metrekare fiyatının ortası <b>${TLm(E.q50)} TL</b>${E.q25?`, makul aralık ${TLm(E.q25)}–${TLm(E.q50)} TL`:''}.</div>
-    ${E.kira?`<div style="margin-top:6px">Çevrede benzer evlerin kirası ayda yaklaşık <b>${TLm(E.kira)} TL</b>; bu fiyatla ev kendini ${String(E.am).replace('.',',')} yılda amorti eder${E.ilce_am?` (ilçe ortalaması ${String(E.ilce_am).replace('.',',')} yıl)`:''}.</div>`:''}
-    ${satir?`<div style="overflow-x:auto"><table><thead><tr><th>Benzer ev</th><th>Fiyat</th><th>m²</th><th>TL/m²</th><th>Uzak.</th><th>Durum</th></tr></thead><tbody>${satir}</tbody></table></div>`:''}
-    <div style="color:var(--soft);font-size:12px;margin-top:6px">İlan fiyatlarından hesaplanmıştır (${esc(E.t||'')}); satış fiyatı pazarlıkla değişebilir.</div></div></details>`;}
+// Piyasa bilgi kartı: ilan süresi, fiyat değişimi, emsallere göre konum, kira/amortisman, benzer ilanlar (bağlantısız)
+const sayiTL=v=>{const n=+String(v==null?'':v).replace(/\./g,'').replace(',','.');return isFinite(n)&&n>0?n:null;};
+const trTarih=t=>{if(!t)return null;const m=String(t).match(/(\d{2})\.(\d{2})\.(\d{4})/);const d=m?new Date(+m[3],+m[2]-1,+m[1]):new Date(t);return isNaN(d)?null:d;};
+function piyasaKart(i){
+  const E=(i.detaylar||{}).Emsal,sat=[];const TLm=v=>v?Math.round(v).toLocaleString('tr-TR'):'–';
+  const bas=trTarih(i.ilan_tarihi);if(bas){const g=Math.max(0,Math.round((Date.now()-bas)/864e5));sat.push(['İlanda',g<1?'bugün yayına girdi':g+' gündür yayında']);}
+  const G=(i.fiyat_gecmis||[]).map(x=>({y:sayiTL(x.yeni),e:sayiTL(x.eski),t:trTarih(x.tarih)})).filter(x=>x.y&&x.e).sort((a,b)=>(a.t||0)-(b.t||0));
+  const ilk=G.length?G[0].e:sayiTL(i.ilk_fiyat),son=+i.fiyat;
+  if(ilk&&son&&Math.abs(ilk-son)>1000){const o=Math.round((son/ilk-1)*100);sat.push(['Fiyat',`${M(ilk)} → <b>${M(son)}</b> <span class="${o<0?'ey':'ep'}">(${o<0?'%'+Math.abs(o)+' indirim':'%'+o+' artış'}${G.length?', '+G.length+' değişiklik':''})</span>`]);}
+  else if(bas)sat.push(['Fiyat','yayına girdiğinden beri değişmedi']);
+  let gosterge='';
+  if(E&&E.n&&E.fark!=null){const f=E.fark,yon=Math.abs(f)<=3?['eo','ortalamada']:f<0?['ey','%'+Math.abs(f)+' uygun']:['ep','%'+f+' yüksek'];
+    const x=Math.max(0,Math.min(100,(f+30)/60*100));
+    gosterge=`<div class="gst"><div class="gst-c"><span style="left:${x}%"></span></div><div class="gst-y"><span>%30 uygun</span><span>ortalama</span><span>%30 yüksek</span></div></div>`;
+    sat.push(['Emsallere göre',`<b class="${yon[0]}">${yon[1]}</b> <span class="alt2">· ${E.yr||400} m içinde ${E.n} benzer ev</span>${gosterge}`]);gosterge='';
+    if(E.m2f&&E.q50)sat.push(['m² fiyatı',`${TLm(E.m2f)} TL <span class="alt2">· benzerlerde ortası ${TLm(E.q50)} TL</span>`]);
+    if(E.kira)sat.push(['Kira tahmini',`ayda ~${TLm(E.kira)} TL <span class="alt2">· ${String(E.am).replace('.',',')} yılda amorti${E.ilce_am?' (ilçe ort. '+String(E.ilce_am).replace('.',',')+' yıl)':''}</span>`]);}
+  if(!sat.length)return '';
+  const B=(E&&E.emsal)||[];
+  const tablo=B.length?`<details class="benzer"><summary>Benzer ilanlar (${B.length}) ▾</summary><div style="overflow-x:auto"><table><thead><tr><th>Kat · yaş</th><th>Fiyat</th><th>m²</th><th>TL/m²</th><th>Uzak.</th><th>Durum</th></tr></thead><tbody>${B.map(x=>`<tr><td>${esc([x.kat&&katYaz(x.kat),x.yas&&x.yas+' yaş'].filter(Boolean).join(' · ')||'—')}</td><td>${esc(M(x.f))}</td><td>${x.m2?Math.round(x.m2):''}</td><td>${TLm(x.m2f)}</td><td>${x.mes!=null?x.mes+' m':''}</td><td>${x.s==='ilanda'?'satışta':'kalktı'}</td></tr>`).join('')}</tbody></table></div><div class="alt2" style="margin-top:4px">İlan fiyatlarından hesaplanmıştır${E.t?' ('+esc(E.t.split('-').reverse().join('.'))+')':''}; satış fiyatı pazarlıkla değişebilir.</div></details>`:'';
+  return `<div class="piyasa"><div class="pb">📊 Piyasa bilgi kartı</div>${sat.map(([a,b])=>`<div class="ps"><span>${a}</span><span style="flex:1">${b}</span></div>`).join('')}${gosterge}${tablo}</div>`;
+}
 let HARITA=null;const IS={};
 function haritaCiz(L){const el=$('#harita');if(!el||!window.L)return;
   HARITA=window.L.map(el,{scrollWheelZoom:false});window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'}).addTo(HARITA);
@@ -118,16 +142,16 @@ function ciz(){
   const haritaVar=L.some(konum);
   $('#ana').innerHTML=(haritaVar?'<div id="harita" class="harita"></div>':'')+L.map((i,n)=>{
     const f=i.fotolar||[],d=i.detaylar||{},t=T[i.id]||{};
-    const cip=[d['Bina Yaşı']&&'Bina yaşı: '+d['Bina Yaşı'],d['Kat Sayısı']&&d['Kat Sayısı']+' katlı bina',d['Isıtma'],d['Asansör']&&'Asansör: '+d['Asansör'],d['Otopark']&&'Otopark: '+d['Otopark'],
-      (d['Site içerisinde']||d['Site İçerisinde'])&&'Site içi: '+(d['Site içerisinde']||d['Site İçerisinde']),d['Eşyalı']&&'Eşyalı: '+d['Eşyalı'],d['Kullanım Durumu'],(d['Aidat']||d['Aidat (TL)'])&&'Aidat: '+(d['Aidat']||d['Aidat (TL)']),d['Banyo Sayısı']&&d['Banyo Sayısı']+' banyo',d['Balkon']&&'Balkon: '+d['Balkon']].filter(Boolean);
+    const cip=[d['Bina Yaşı']&&'Bina yaşı: '+d['Bina Yaşı'],d['Kat Sayısı']&&d['Kat Sayısı']+' katlı bina',d['Isıtma'],d['Asansör']&&(/var|evet/i.test(d['Asansör'])?'Asansörlü':/yok|hayır/i.test(d['Asansör'])?'Asansörsüz':''),d['Otopark']&&!/yok|hayır/i.test(d['Otopark'])&&'Otopark',
+      (d['Site içerisinde']||d['Site İçerisinde'])&&(/evet/i.test(d['Site içerisinde']||d['Site İçerisinde'])?'Site içinde':'Site dışı'),d['Eşyalı']&&(/evet/i.test(d['Eşyalı'])?'Eşyalı':'Eşyasız'),d['Kullanım Durumu'],(d['Aidat']||d['Aidat (TL)'])&&'Aidat: '+(d['Aidat']||d['Aidat (TL)']),d['Banyo Sayısı']&&d['Banyo Sayısı']+' banyo',d['Balkon']&&'Balkon: '+d['Balkon']].filter(Boolean);
     return `<article class="ev ${TK[t.tepki]||''}" id="ev${i.id}">
       <div class="foto">${f.length?`<div class="kaydir" data-k="${i.id}">${f.map((u,k)=>`<img src="${esc(u)}" alt="" loading="${n<2&&k<2?'eager':'lazy'}" referrerpolicy="no-referrer">`).join('')}</div>${f.length>1?`<button class="ok sol" data-ok="${i.id}" data-y="-1" aria-label="Önceki">‹</button><button class="ok sag" data-ok="${i.id}" data-y="1" aria-label="Sonraki">›</button><span class="say">${f.length} fotoğraf</span>`:''}`:'<div class="fotoyok">Fotoğraflar danışmanınızdan</div>'}<span class="no">${n+1}</span></div>
       <div class="ic">
         <div class="fiyat">${esc(M(i.fiyat))}</div>
         <div class="ozet">${esc([i.oda,i.m2&&Math.round(i.m2)+' m²',katYaz(i.kat)].filter(Boolean).join(' · '))}</div>
         <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}</div>
-        ${cip.length?`<div class="cipler">${cip.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}
-        ${emsalKart(i)}
+        ${cip.length?`<div class="ozellik">${cip.map(c=>esc(c)).join(' · ')}</div>`:''}
+        ${piyasaKart(i)}
         ${i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}
         <div class="tepki">${TEPKI.map(([k,s])=>`<button data-ev="${i.id}" data-t="${k}" class="${t.tepki===k?'on':''}"><span>${s}</span>${k}</button>`).join('')}</div>
         <textarea class="not" data-not="${i.id}" rows="1" placeholder="Notunuz (isteğe bağlı)">${esc(t.notu||'')}</textarea>

@@ -169,6 +169,8 @@ body.cikbar-acik{padding-bottom:70px}
 .katman .kbas .kdon{font-size:15px;font-weight:600;white-space:nowrap}
 .katman .kbas #kapat2{font-size:18px}
 @media (max-width:600px){.katman .kbas .kdon span{display:none}}
+.sharita{height:360px;border-radius:12px;border:1px solid var(--line);margin:0 0 12px;z-index:0}
+.snum span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#c4532f;color:#fff;font:700 13px system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -292,7 +294,7 @@ function kart(i,sag,ek){
       <div><span class="fiyat">${esc(tl(i.fiyat))}</span>${+i.fiyat&&+i.m2?` <span class="alt">(${Math.round(i.fiyat/i.m2).toLocaleString('tr-TR')} TL/m²)</span>`:''} <span class="alt">${esc(ozet(i))}</span></div>
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ${esc(i.ekleyen||'')} · ${esc(tarih(i.eklendi))}</div>
-      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.revy_url||i.ilan_no?`${i.url?' · ':''}<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}</div>
+      <div class="alt baglanti">${i.url?`<a href="${esc(i.url)}" target="id_portal" onclick="event.stopPropagation()">Portalda aç ›</a>`:''}${i.revy_url||i.ilan_no?`${i.url?' · ':''}<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy" onclick="event.stopPropagation()">Revy'de aç ›</a>`:''}${i.ilan_no?` · <a href="https://zetaradar.com/lab/rapor/#ilan-${encodeURIComponent(i.ilan_no)}/400" target="zr_rapor" onclick="event.stopPropagation()">Emsal raporu ›</a>`:''}</div>
       <div>${r.join('')}</div>
     </div>${sag||''}</div>`;
 }
@@ -604,6 +606,7 @@ function dosyaCiz(){
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${dsBar}${filtreBar}
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
+    ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
       let s='';
@@ -613,8 +616,10 @@ function dosyaCiz(){
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`;
       const tp=TEP[i.id];const ek2=tp?[...(ek||[]),'Müşteri: '+({'Beğendim':'👍 Beğendi','Görmek istiyorum':'👀 Görmek istiyor','İlgilenmiyorum':'✕ İlgilenmiyor'}[tp.tepki]||'not bıraktı')+(tp.notu?' — '+tp.notu:'')]:ek;
-      return kart(i,`<div class="dugmeler">${s}</div>`,ek2);
+      const ek3=(UI.asama==='Sepet'||UI.asama==='Öneri')&&konumu(i)?['📍 Haritada '+(ix+1)].concat(ek2||[]):ek2;
+      return kart(i,`<div class="dugmeler">${s}</div>`,ek3);
     })()).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
+  if($('#sepetHarita'))sepetHaritaCiz(l.map(x=>x.i));
   $('#talepDuz').onclick=()=>talepForm(t);
   document.querySelectorAll('[data-df]').forEach(el=>el.onchange=()=>{const k=el.dataset.df;let v=el.value.trim();
     if(k==='f1'||k==='f2'){v=parseFloat(v.replace(/\./g,'').replace(',','.'))||0;if(v&&v<1000)v=Math.round(v*1e6);}
@@ -944,7 +949,7 @@ function ilanAc(id,yenile){
         return p.length?`<div class="tcler">${p.join('')}</div>`:'';})()}
       <div class="alt">${esc(i.konum||'')}</div>
       <div class="alt">${esc(i.kaynak||'')}${i.ilan_no?' #'+esc(i.ilan_no):''} · ekleyen ${esc(i.ekleyen||'?')} · ${esc(tarih(i.eklendi))}${i.durum==='pasif'?' · <b style="color:var(--uyari)">yayından kalkmış</b>':''}</div>
-      <div class="linkler">${portal?`<a href="${esc(portal)}" target="id_portal">Portalda aç ↗</a>`:''}${i.revy_url||i.ilan_no?`<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy">Revy'de aç ↗</a>`:''}
+      <div class="linkler">${portal?`<a href="${esc(portal)}" target="id_portal">Portalda aç ↗</a>`:''}${i.revy_url||i.ilan_no?`<a href="${esc(i.revy_url||'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword='+encodeURIComponent(i.ilan_no))}" target="id_revy">Revy'de aç ↗</a>`:''}${i.ilan_no?`<a href="https://zetaradar.com/lab/rapor/#ilan-${encodeURIComponent(i.ilan_no)}/400" target="zr_rapor">📊 Emsal raporu ↗</a>`:''}
         <details class="acl" data-panel="musteri"${UI.panel==='musteri'?' open':''}><summary>👤 Müşteriye ata ▾</summary><div class="panel">
           ${S.talepler.filter(t=>t.durum==='Aktif'||bs.some(b=>b.talep_id===t.id)).map(t=>`<label><input type="checkbox" data-mus="${t.id}"${bs.some(b=>b.talep_id===t.id)?' checked':''}> ${esc(t.musteri)}</label>`).join('')||'<div class="alt" style="padding:6px">Aktif müşteri yok</div>'}
           ${(i.havuz_etiket||[]).length?`<label style="border-top:1px solid var(--line);margin-top:4px"><input type="checkbox" id="havuzKalsin"> Havuzda da kalsın</label>`:''}
@@ -1092,6 +1097,18 @@ function linkForm(t){
     finally{$('#lkOlustur').disabled=false;}
   };
 }
+// sepet haritası ve toplu emsal raporu (12.12.2026)
+const konumu=i=>{const k=(i.detaylar||{}).Konum;return k&&+k.lat&&+k.lng?[+k.lat,+k.lng]:null;};
+const topluRaporAdres=L=>'https://zetaradar.com/lab/toplu/#n='+L.filter(i=>i.ilan_no).map(i=>encodeURIComponent(i.ilan_no)).join(',');
+function leafletYukle(){if(window.L)return Promise.resolve();return new Promise((ok,h)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
+  const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>h(new Error('Harita yüklenemedi'));document.head.appendChild(s);});}
+async function sepetHaritaCiz(liste){const el=$('#sepetHarita');if(!el)return;try{await leafletYukle();}catch(e){el.textContent=e.message;return;}
+  if(!document.body.contains(el))return;const H=L.map(el,{scrollWheelZoom:false});L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(H);
+  const pts=[];liste.forEach((i,n)=>{const k=konumu(i);if(!k)return;pts.push(k);
+    L.marker(k,{icon:L.divIcon({className:'snum',html:`<span>${n+1}</span>`,iconSize:[28,28],iconAnchor:[14,14]})}).addTo(H)
+     .bindPopup(`<b>${esc(tl(i.fiyat))}</b><br>${esc(ozet(i))}<br><a href="#" data-hac="${i.id}">İlanı aç</a>`);});
+  H.on('popupopen',e=>{const a=e.popup.getElement().querySelector('[data-hac]');if(a)a.onclick=ev=>{ev.preventDefault();ilanAc(+a.dataset.hac);};});
+  if(pts.length===1)H.setView(pts[0],16);else H.fitBounds(pts,{padding:[30,30],maxZoom:17});}
 const linkAdres=kod=>location.origin+'/musteri/#k='+kod+'&a='+encodeURIComponent(AY.a);
 function asamaDegis(talep,ilan,asama){
   let neden='';

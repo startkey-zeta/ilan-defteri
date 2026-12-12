@@ -531,6 +531,9 @@ function dosyaCiz(){
   if(!GORUNUM[UI.asama])UI.asama='Atananlar';
   const G=GORUNUM[UI.asama];
   const bs=S.baglar.filter(b=>b.talep_id===t.id);
+  // müşteri linkindeki tepkiler (en yenisi geçerli)
+  if(UI.tepkiTalep!==t.id){UI.tepkiTalep=t.id;UI.linkler=null;rpc('musteri_linkleri',{p_anahtar:AY.k,p_talep:t.id}).then(r=>{if(UI.tepkiTalep===t.id){UI.linkler=r||[];ciz();}}).catch(()=>{UI.linkler=[];});}
+  const TEP={};(UI.linkler||[]).slice().reverse().forEach(L=>(L.tepkiler||[]).forEach(x=>{if(x.tepki||x.notu)TEP[x.ilan_id]=x;}));
   const U=uyanlar(t);
   let l=UI.asama==='Uyan'?U.map(x=>({b:{asama:'Uyan'},i:x.i,ek:x.ek})):bs.filter(b=>G.asamalar.includes(b.asama)).map(b=>({b,i:S.ilanlar.find(i=>i.id===b.ilan_id)})).filter(x=>x.i);
   if(UI.dfTalep!==t.id){UI.df={};UI.dfTalep=t.id;}
@@ -591,7 +594,7 @@ function dosyaCiz(){
       <div>${esc(talepCumle(t)||'Kriter girilmedi')}</div>
       ${((t.detay||{}).ilceler||[]).length?`<div class="alt">📍 ${esc(talepBolge(t).replace(/ · Bütçe.*$/,'').replace(/^Bölge: /,''))}</div>`:''}
       ${(t.detay||{}).tel?`<div class="alt">☎ <a href="tel:${esc(t.detay.tel)}">${esc(t.detay.tel)}</a></div>`:''}</div>
-      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="kucuk" id="talepDuz">Düzenle</button><button class="kucuk ana" id="musteriLink">🔗 Müşteriye link</button>${bs.length?`<button class="kucuk kir" id="ilanlariSil">Tüm ilanları sil</button>`:''}<button class="kucuk kir" id="musteriSil">Müşteriyi sil</button></div></div></div>
     ${UI.asama==='Atananlar'&&U.length?`<div class="uyari-bant"><span>💡 Havuzda <b>${esc(t.musteri)}</b> kriterlerine uyan <b>${U.length}</b> ilan var.</span><button class="kucuk ana" data-asama="Uyan">Göster</button></div>`:''}
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${dsBar}${filtreBar}
@@ -604,7 +607,8 @@ function dosyaCiz(){
       else if(b.asama==='Sepet')s=dg(i.id,'Öneri','⭐ Öneriye aktar','ana')+dg(i.id,'Atananlar','← Listeye')+`<label class="alt" style="display:flex;gap:4px;align-items:center;justify-content:flex-end"><input type="checkbox" data-secim="${i.id}"> seç</label>`;
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`;
-      return kart(i,`<div class="dugmeler">${s}</div>`,ek);
+      const tp=TEP[i.id];const ek2=tp?[...(ek||[]),'Müşteri: '+({'Beğendim':'👍 Beğendi','Görmek istiyorum':'👀 Görmek istiyor','İlgilenmiyorum':'✕ İlgilenmiyor'}[tp.tepki]||'not bıraktı')+(tp.notu?' — '+tp.notu:'')]:ek;
+      return kart(i,`<div class="dugmeler">${s}</div>`,ek2);
     })()).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   $('#talepDuz').onclick=()=>talepForm(t);
   document.querySelectorAll('[data-df]').forEach(el=>el.onchange=()=>{const k=el.dataset.df;let v=el.value.trim();
@@ -631,6 +635,7 @@ function dosyaCiz(){
   document.querySelectorAll('[data-hizli]').forEach(x=>x.onclick=e=>{e.stopPropagation();const id=+x.dataset.hizli;const b=bs.find(z=>z.ilan_id===id);hizliCikar(t.id,b&&b.asama==='Atananlar'?kopyalar([id]):[id],b&&b.asama);});
   const sb=$('#ilanlariSil');if(sb)sb.onclick=()=>silDiyalog(t,false);
   $('#musteriSil').onclick=()=>silDiyalog(t,true);
+  $('#musteriLink').onclick=()=>linkForm(t);
   document.querySelectorAll('[data-uyan]').forEach(x=>x.onclick=async()=>{const id=+x.dataset.uyan;
     if(!x.dataset.kal){try{await rpc('ilan_etiket',{p_anahtar:AY.k,p_id:id,p_etiketler:[]});}catch(e){}}
     islem('bagla',{talep_id:t.id,ilan_id:id},'Listeye eklendi'+(x.dataset.kal?'':', havuzdan çıktı'));});
@@ -1047,6 +1052,42 @@ async function hizliCikar(talep,ids,onceki){
   c.querySelector('#cikGeri').onclick=()=>{cikBarKapat();topluAsama(talep,ids,onceki&&onceki!=='Elendi'?onceki:'Atananlar','','Geri alındı');};
   c.querySelector('#cikKapa').onclick=cikBarKapat;
 }
+// müşteriye özel link (12.12.2026): öneri listesindeki ilanlar varsayılan seçili
+function linkForm(t){
+  const bs=S.baglar.filter(b=>b.talep_id===t.id&&b.asama!=='Elendi');
+  const grup=[['Öneri listesi',['Öneri','Sunum'],true],['Sepet',['Sepet'],false],['Liste',['Atananlar'],false]];
+  const satir=(i,sec)=>{const f=(i.fotolar&&i.fotolar.length)||i.foto_url;return `<label class="secenek" style="align-items:center"><input type="checkbox" data-lk="${i.id}"${sec?' checked':''}><span>${esc(tl(i.fiyat))} · ${esc(ozet(i))}<br><small class="alt">${esc(konumParca(i).mah||i.konum||'')} · ${esc(i.kaynak||'')} #${esc(i.ilan_no||'')}${f?'':' · <b style="color:#b4232c">fotoğraf yok</b>'}</small></span></label>`;};
+  const tel0=(()=>{try{return localStorage.getItem('ilandefteri_tel')||''}catch(e){return ''}})();
+  const govde=grup.map(([ad,as,sec])=>{const l=bs.filter(b=>as.includes(b.asama)).map(b=>S.ilanlar.find(i=>i.id===b.ilan_id)).filter(Boolean);
+    if(!l.length)return '';return `<details class="blok" ${sec||ad==='Sepet'?'open':''}><summary style="cursor:pointer;font-weight:700;color:var(--ana)">${ad} (${l.length})</summary>${l.map(i=>satir(i,sec)).join('')}</details>`;}).join('');
+  katmanAc(t.musteri+' · müşteri linki',`<div class="blok">
+    <p class="alt" style="margin-top:0">Müşteri linkte fiyat, oda, m², kat, mahalle, bina bilgileri, fotoğraflar ve açıklamayı görür. İlan sahibi, telefon, ofis, ilan başlığı ve portal/Revy bağlantısı gösterilmez; açıklamadaki telefon ve adresler silinir.</p>
+    ${govde||'<div class="bos">Bu dosyada paylaşılacak ilan yok.</div>'}
+    <div class="ikili" style="margin-top:10px"><label class="alan">Senin WhatsApp numaran (müşteri seçimlerini buraya gönderir)<input id="lkTel" inputmode="tel" value="${esc(tel0)}" placeholder="05xx xxx xx xx"></label><label class="alan">Link kaç gün açık kalsın<input id="lkGun" inputmode="numeric" value="30"></label></div>
+    <button class="btn" id="lkOlustur" style="margin-top:12px">Linki oluştur</button>
+    <div id="lkSonuc"></div>
+    <h3 style="margin:22px 0 6px;color:var(--ana)">Önceki linkler</h3><div id="lkEski" class="alt">Yükleniyor…</div></div>`);
+  const eskiCiz=()=>rpc('musteri_linkleri',{p_anahtar:AY.k,p_talep:t.id}).then(L=>{UI.linkler=L||[];const el=$('#lkEski');if(!el)return;
+    el.innerHTML=(L||[]).length?(L||[]).map(x=>{const say=k=>(x.tepkiler||[]).filter(z=>z.tepki===k).length,gec=x.iptal||(x.son_tarih&&new Date(x.son_tarih)<new Date());
+      return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${tarih(x.olusturma)} · ${(x.ilan_ids||[]).length} ilan · 👍 ${say('Beğendim')} · 👀 ${say('Görmek istiyorum')} · ✕ ${say('İlgilenmiyorum')}${x.gonderildi?' · <b>gönderdi '+tarih(x.gonderildi)+'</b>':''}${gec?' · <span style="color:#b4232c">kapalı</span>':''}</span>${gec?'':`<button class="kucuk" data-lkkop="${x.kod}">Kopyala</button><button class="kucuk kir" data-lkiptal="${x.kod}">Kapat</button>`}</div>`;}).join(''):'Henüz link yok.';
+    el.querySelectorAll('[data-lkkop]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(linkAdres(b.dataset.lkkop)).then(()=>toast('Link kopyalandı'));});
+    el.querySelectorAll('[data-lkiptal]').forEach(b=>b.onclick=()=>{if(!confirm('Link kapatılsın mı? Müşteri artık açamaz.'))return;rpc('musteri_link_iptal',{p_anahtar:AY.k,p_kod:b.dataset.lkiptal}).then(eskiCiz);});
+    ciz();}).catch(e=>{const el=$('#lkEski');if(el)el.textContent='Linkler okunamadı: '+e.message+' (13_musteri_link.sql çalıştırıldı mı?)';});
+  eskiCiz();
+  $('#lkOlustur').onclick=async()=>{
+    const ids=[...document.querySelectorAll('[data-lk]:checked')].map(c=>+c.dataset.lk);if(!ids.length)return alert('En az bir ilan seç.');
+    const tel=$('#lkTel').value.trim();try{localStorage.setItem('ilandefteri_tel',tel)}catch(e){}
+    $('#lkOlustur').disabled=true;
+    try{const kod=await rpc('musteri_link_olustur',{p_anahtar:AY.k,p_talep:t.id,p_ilanlar:ids,p_tel:tel,p_gun:+$('#lkGun').value||30});
+      const u=linkAdres(kod),mt=String((t.detay||{}).tel||'').replace(/\D/g,'').replace(/^0/,'90');
+      const mesaj=`Merhaba, sizin için seçtiğim ${ids.length} evi bu sayfada inceleyebilirsiniz. Beğendiklerinizi işaretleyip bana gönderebilirsiniz:\n${u}`;
+      $('#lkSonuc').innerHTML=`<div class="uyari-bant" style="margin-top:12px;display:block"><b>Link hazır (${ids.length} ilan)</b><input readonly value="${esc(u)}" style="width:100%;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px" onclick="this.select()"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="kucuk ana" id="lkKop">Kopyala</button><a class="kucuk" style="text-decoration:none" target="_blank" href="https://wa.me/${mt}?text=${encodeURIComponent(mesaj)}">WhatsApp ile gönder</a><a class="kucuk" style="text-decoration:none" target="id_musteri" href="${esc(u)}">Müşteri gibi aç</a></div></div>`;
+      $('#lkKop').onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('Link kopyalandı'));eskiCiz();}
+    catch(e){alert('Link oluşturulamadı: '+e.message+(/function|does not exist/i.test(e.message)?'\n\n13_musteri_link.sql Supabase\'de çalıştırılmamış olabilir.':''));}
+    finally{$('#lkOlustur').disabled=false;}
+  };
+}
+const linkAdres=kod=>location.origin+'/musteri/#k='+kod+'&a='+encodeURIComponent(AY.a);
 function asamaDegis(talep,ilan,asama){
   let neden='';
   if(asama==='Elendi'){neden=prompt('Listeden çıkarılıyor. Nedeni (isteğe bağlı):','');if(neden===null)return;}
@@ -1065,7 +1106,7 @@ document.addEventListener('click',e=>{
   else if(d.sekme){UI.sekme=d.sekme;ciz();window.scrollTo(0,0);}
   else if(d.durum!==undefined){UI.durum=d.durum;ciz();}
   else if(d.kaynak!==undefined){UI.kaynak=d.kaynak;ciz();}
-  else if(d.talep){UI.talep=+d.talep;UI.sekme='dosya';UI.asama='Atananlar';ciz();window.scrollTo(0,0);}
+  else if(d.talep){UI.tepkiTalep=null;UI.talep=+d.talep;UI.sekme='dosya';UI.asama='Atananlar';ciz();window.scrollTo(0,0);}
   else if(d.asama){UI.asama=d.asama;ciz();}
   else if(d.ileri){asamaDegis(UI.talep,+d.ileri,d.hedef||'Sepet');}
   else if(d.geri){const k=ASAMA.indexOf(UI.asama);asamaDegis(UI.talep,+d.geri,UI.asama==='Elendi'?'Atananlar':ASAMA[k-1]);}

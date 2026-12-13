@@ -607,7 +607,7 @@ function dosyaCiz(){
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${dsBar}${filtreBar}
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
-    ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
+    ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><button class="kucuk" id="fotoTaraBtn">🔍 Fotoğrafları tara</button><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
       let s='';
@@ -617,10 +617,11 @@ function dosyaCiz(){
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`;
       const tp=TEP[i.id];const ek2=tp?[...(ek||[]),'Müşteri: '+({'Beğendim':'👍 Beğendi','Görmek istiyorum':'👀 Görmek istiyor','İlgilenmiyorum':'✕ İlgilenmiyor'}[tp.tepki]||'not bıraktı')+(tp.notu?' — '+tp.notu:'')]:ek;
-      const ek3=(UI.asama==='Sepet'||UI.asama==='Öneri')&&konumu(i)?['📍 Haritada '+(ix+1)].concat(ek2||[]):ek2;
+      const ek3a=(UI.asama==='Sepet'||UI.asama==='Öneri')&&konumu(i)?['📍 Haritada '+(ix+1)].concat(ek2||[]):ek2;const ek3=fotoOzet(i)?[...(ek3a||[]),fotoOzet(i)]:ek3a;
       return kart(i,`<div class="dugmeler">${s}</div>`,ek3);
     })()).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   if($('#sepetHarita'))sepetHaritaCiz(l.map(x=>x.i));
+  if($('#fotoTaraBtn'))$('#fotoTaraBtn').onclick=()=>fotoTara(l.map(x=>x.i));
   $('#talepDuz').onclick=()=>talepForm(t);
   document.querySelectorAll('[data-df]').forEach(el=>el.onchange=()=>{const k=el.dataset.df;let v=el.value.trim();
     if(k==='f1'||k==='f2'){v=parseFloat(v.replace(/\./g,'').replace(',','.'))||0;if(v&&v<1000)v=Math.round(v*1e6);}
@@ -999,6 +1000,7 @@ function ilanAc(id,yenile){
         ${A.metin?`<details class="ozg"><summary>İlan açıklaması</summary><div class="aciklama">${esc(A.metin)}</div></details>`:''}
       </div>`;})()}
 
+    ${fotoBlok(i)}
     ${(()=>{const d=i.detaylar||{};const v0=String(d['Kullanım Durumu']||(aciklamaAyristir(i.aciklama).detay.find(([k])=>k==='Kullanım Durumu')||[])[1]||'');
       const v=/kirac/i.test(v0)?'Kiracılı':/boş/i.test(v0)?'Boş':/mülk|sahib/i.test(v0)?'Mülk Sahibi':'';
       return `<div class="blok"><h3>Kullanım durumu <span class="alt" style="font-weight:400">(müşteri linkinde görünür)</span></h3><div style="display:flex;gap:6px;flex-wrap:wrap" id="kulSec">${['Boş','Kiracılı','Mülk Sahibi'].map(k=>`<button class="kucuk${v===k?' on':''}" data-kul="${k}" style="${v===k?'background:var(--ana);color:#fff;border-color:var(--ana)':''}">${k==='Mülk Sahibi'?'Mülk sahibi oturuyor':k}</button>`).join('')}${v&&!d['Kullanım Durumu']?'<span class="alt" style="align-self:center">Revy açıklamasından</span>':''}</div></div>`;})()}
@@ -1119,6 +1121,40 @@ function linkForm(t){
 }
 // sepet haritası ve toplu emsal raporu (12.12.2026)
 const konumu=i=>{const k=(i.detaylar||{}).Konum;return k&&+k.lat&&+k.lng?[+k.lat,+k.lng]:null;};
+// Fotoğraf değerlendirmesi (yapay zekâ, 13.12.2026): sonuç detaylar.FotoEtiket.{haiku|sonnet}
+const FT_DUR={yeni:'Yeni',bakimli:'Eski ama bakımlı',bakimsiz:'Bakımsız',tadilat:'Tadilat gerekli',yok:'fotoğrafı yok'};
+const FT_RENK={yeni:'#1f7a5c',bakimli:'#3b6ea8',bakimsiz:'#b5541c',tadilat:'#b4232c'};
+const fotoEt=i=>{const F=(i.detaylar||{}).FotoEtiket;if(!F)return null;return F.sonnet&&!F.sonnet.hata?F.sonnet:F.haiku&&!F.haiku.hata?F.haiku:(F.sonnet||F.haiku);};
+function fotoOzet(i){const e=fotoEt(i);if(!e)return '';if(e.hata)return '📷 '+e.hata;
+  const p=[FT_DUR[e.genel]||e.genel];if(e.banyo&&e.banyo.durum&&e.banyo.durum!==e.genel)p.push('banyo: '+(FT_DUR[e.banyo.durum]||e.banyo.durum).toLocaleLowerCase('tr-TR'));
+  if(e.mutfak&&e.mutfak.durum&&e.mutfak.durum!==e.genel)p.push('mutfak: '+(FT_DUR[e.mutfak.durum]||e.mutfak.durum).toLocaleLowerCase('tr-TR'));if(e.render)p.push('⚠ çizim görsel var');return '📷 '+p.join(' · ');}
+function fotoBlok(i){const F=(i.detaylar||{}).FotoEtiket;if(!F)return '';
+  const tek=(m,e)=>{if(!e)return '';if(e.hata)return `<div><b>${m}</b>: ${esc(e.hata)}${e.detay?' <span class="alt">('+esc((e.detay||[]).join(', '))+')</span>':''}</div>`;
+    const d=x=>x?`<b style="color:${FT_RENK[x.durum]||'inherit'}">${esc(FT_DUR[x.durum]||x.durum||'—')}</b>${x.not?' <span class="alt">— '+esc(x.not)+'</span>':''}`:'—';
+    return `<div style="flex:1;min-width:240px"><div class="alt" style="margin-bottom:4px">${m} · ${esc(e.t||'')} · ${e.foto_n||0}/${e.foto_toplam||e.foto_n||0} fotoğraf · ${e.usd!=null?'$'+e.usd:''}${e.guven?' · güven: '+esc(e.guven):''}</div>
+      <div class="ptablo"><div><span>Genel</span><b style="color:${FT_RENK[e.genel]||'inherit'}">${esc(FT_DUR[e.genel]||e.genel||'—')}</b></div><div><span>Tarz</span><b>${esc(e.tarz||'—')}</b></div>
+      <div><span>Banyo</span><span>${d(e.banyo)}</span></div><div><span>Mutfak</span><span>${d(e.mutfak)}</span></div><div><span>Zemin / boya</span><span>${d(e.zemin_boya)}</span></div>
+      <div><span>Eşya</span><b>${esc({esyali:'Eşyalı',bos:'Boş',oturuluyor:'İçinde oturuluyor',belirsiz:'Belirsiz'}[e.esya]||e.esya||'—')}</b></div>
+      ${e.render?'<div><span>Uyarı</span><b style="color:#b5541c">Çizim (render) görsel var</b></div>':''}${(e.eksik||[]).length?`<div><span>Fotoğrafı yok</span><b>${esc(e.eksik.join(', '))}</b></div>`:''}</div>
+      ${e.ozet?`<div style="margin-top:6px">${esc(e.ozet)}</div>`:''}</div>`;};
+  return `<div class="blok"><h3>Fotoğraf değerlendirmesi <span class="alt" style="font-weight:400">(yapay zekâ · yalnız sana görünür)</span></h3><div style="display:flex;gap:16px;flex-wrap:wrap">${tek('Sonnet',F.sonnet)}${tek('Haiku',F.haiku)}</div></div>`;}
+async function fotoTara(L){const kalan=L.filter(i=>(i.fotolar||[]).length);
+  katmanAc('Fotoğrafları tara',`<div style="padding:16px;max-width:560px;margin:0 auto">
+    <p class="alt">Fotoğraflar yapay zekâya gönderilir; banyo, mutfak, zemin ve genel durum etiketlenir. Sonuç yalnız sende görünür, müşteri linkine gitmez.</p>
+    <label class="alan">Model<select id="ftModel"><option value="haiku">Haiku 5.5 — en ucuz (~0,1 cent / ilan)</option><option value="sonnet">Sonnet 5.5 — daha isabetli (~2 cent / ilan)</option><option value="ikisi">İkisi birden — karşılaştırma</option></select></label>
+    <label class="alan">En fazla kaç ilan<input id="ftAdet" inputmode="numeric" value="10"></label>
+    <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="ftTekrar"> Daha önce taranmışları da yeniden tara</label>
+    <div class="alt">${kalan.length} ilanın fotoğrafı var · ${kalan.filter(i=>fotoEt(i)).length} tanesi taranmış</div>
+    <button class="btn" id="ftBasla" style="margin-top:12px">Taramayı başlat</button><div id="ftDurum" style="margin-top:10px;white-space:pre-line"></div></div>`);
+  rpc('foto_maliyet',{p_anahtar:AY.k}).then(m=>{const d=$('#ftDurum');if(d&&m&&!d.textContent)d.textContent='Bu ay: $'+m.bu_ay+' · toplam: $'+m.toplam+' ('+m.ilan+' ilan)';}).catch(()=>{});
+  $('#ftBasla').onclick=async()=>{const md=$('#ftModel').value,M=md==='ikisi'?['haiku','sonnet']:[md],n=Math.max(1,+$('#ftAdet').value||10),tek=$('#ftTekrar').checked;
+    const is=kalan.filter(i=>tek||M.some(m=>!((i.detaylar||{}).FotoEtiket||{})[m])).slice(0,n);if(!is.length){$('#ftDurum').textContent='Taranacak ilan yok.';return;}
+    $('#ftBasla').disabled=true;let usd=0,ok=0;const H=[];
+    for(let k=0;k<is.length;k++)for(const m of M){$('#ftDurum').textContent=`${k+1}/${is.length} · ${m} · ${is[k].oda||''} ${is[k].konum?(is[k].konum.split(/[,/]/).pop()||'').trim():''}\nŞu ana kadar: $${usd.toFixed(4)}`;
+      try{const r=await fetch('https://isbfyzofapgktjogbrsm.supabase.co/functions/v1/foto_tara',{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},body:JSON.stringify({anahtar:AY.k,id:is[k].id,model:m})});
+        const j=await r.json().catch(()=>({hata:'yanıt yok ('+r.status+')'}));if(j.hata)H.push('#'+(is[k].ilan_no||is[k].id)+' '+m+': '+j.hata);else ok++;usd+=+j.usd||0;}
+      catch(e){H.push('#'+(is[k].ilan_no||is[k].id)+': '+e.message+' (foto_tara fonksiyonu kuruldu mu?)');}}
+    $('#ftDurum').textContent=`Bitti: ${ok} tarama · $${usd.toFixed(4)}${H.length?'\n\nSorunlar:\n'+H.join('\n'):''}`;$('#ftBasla').disabled=false;yukle&&yukle();};}
 const topluRaporAdres=L=>'https://zetaradar.com/lab/toplu/#n='+L.filter(i=>i.ilan_no).map(i=>encodeURIComponent(i.ilan_no)).join(',')+'&a='+encodeURIComponent(AY.a);
 function leafletYukle(){if(window.L)return Promise.resolve();return new Promise((ok,h)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);
   const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>h(new Error('Harita yüklenemedi'));document.head.appendChild(s);});}

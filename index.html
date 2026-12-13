@@ -1129,7 +1129,7 @@ function fotoOzet(i){const e=fotoEt(i);if(!e)return '';if(e.hata)return '📷 '+
   const p=[FT_DUR[e.genel]||e.genel];if(e.banyo&&e.banyo.durum&&e.banyo.durum!==e.genel)p.push('banyo: '+(FT_DUR[e.banyo.durum]||e.banyo.durum).toLocaleLowerCase('tr-TR'));
   if(e.mutfak&&e.mutfak.durum&&e.mutfak.durum!==e.genel)p.push('mutfak: '+(FT_DUR[e.mutfak.durum]||e.mutfak.durum).toLocaleLowerCase('tr-TR'));if(e.render)p.push('⚠ çizim görsel var');return '📷 '+p.join(' · ');}
 function fotoBlok(i){const F=(i.detaylar||{}).FotoEtiket;if(!F)return '';
-  const tek=(m,e)=>{if(!e)return '';if(e.hata)return `<div><b>${m}</b>: ${esc(e.hata)}${e.detay?' <span class="alt">('+esc((e.detay||[]).join(', '))+')</span>':''}</div>`;
+  const tek=(m,e)=>{if(!e)return '';if(e.hata)return `<div><b>${m}</b>: ${esc(e.hata)}${e.detay?' <span class="alt">('+esc((e.detay||[]).join(', '))+')</span>':''}${e.ham?'<div class="alt" style="white-space:pre-wrap">'+esc(e.ham)+'</div>':''}</div>`;
     const d=x=>x?`<b style="color:${FT_RENK[x.durum]||'inherit'}">${esc(FT_DUR[x.durum]||x.durum||'—')}</b>${x.not?' <span class="alt">— '+esc(x.not)+'</span>':''}`:'—';
     return `<div style="flex:1;min-width:240px"><div class="alt" style="margin-bottom:4px">${m} · ${esc(e.t||'')} · ${e.foto_n||0}/${e.foto_toplam||e.foto_n||0} fotoğraf · ${e.usd!=null?'$'+e.usd:''}${e.guven?' · güven: '+esc(e.guven):''}</div>
       <div class="ptablo"><div><span>Genel</span><b style="color:${FT_RENK[e.genel]||'inherit'}">${esc(FT_DUR[e.genel]||e.genel||'—')}</b></div><div><span>Tarz</span><b>${esc(e.tarz||'—')}</b></div>
@@ -1148,7 +1148,7 @@ async function fotoTara(L){const kalan=L.filter(i=>(i.fotolar||[]).length);
     <button class="btn" id="ftBasla" style="margin-top:12px">Taramayı başlat</button><div id="ftDurum" style="margin-top:10px;white-space:pre-line"></div></div>`);
   rpc('foto_maliyet',{p_anahtar:AY.k}).then(m=>{const d=$('#ftDurum');if(d&&m&&!d.textContent)d.textContent='Bu ay: $'+m.bu_ay+' · toplam: $'+m.toplam+' ('+m.ilan+' ilan)';}).catch(()=>{});
   $('#ftBasla').onclick=async()=>{const md=$('#ftModel').value,M=md==='ikisi'?['haiku','sonnet']:[md],n=Math.max(1,+$('#ftAdet').value||10),tek=$('#ftTekrar').checked;
-    const is=kalan.filter(i=>tek||M.some(m=>!((i.detaylar||{}).FotoEtiket||{})[m])).slice(0,n);if(!is.length){$('#ftDurum').textContent='Taranacak ilan yok.';return;}
+    const yeniden=e=>!e||(e.hata&&!/Emlakjet|fotoğraf yok/.test(e.hata));const is=kalan.filter(i=>tek||M.some(m=>yeniden(((i.detaylar||{}).FotoEtiket||{})[m]))).slice(0,n);if(!is.length){$('#ftDurum').textContent='Taranacak ilan yok.';return;}
     $('#ftBasla').disabled=true;let usd=0,ok=0;const H=[];
     let dur=false;
     for(let k=0;k<is.length&&!dur;k++)for(const m of M){if(dur)break;$('#ftDurum').textContent=`${k+1}/${is.length} · ${m} · ${is[k].oda||''} ${is[k].konum?(is[k].konum.split(/[,/]/).pop()||'').trim():''}\nŞu ana kadar: $${usd.toFixed(4)}`;

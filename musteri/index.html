@@ -150,7 +150,7 @@ function ciz(){
       <div class="ic">
         <div class="fiyat">${esc(M(i.fiyat))}</div>
         <div class="ozet">${esc([i.oda,i.m2&&Math.round(i.m2)+' m²',katYaz(i.kat)].filter(Boolean).join(' · '))}</div>
-        <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}${i.portal_url?`<a class="hgit" style="text-decoration:none" href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer">İlanı ${esc(KAY[i.kaynak]||'portalda')} gör ↗</a>`:''}</div>
+        <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}${i.portal_url?`<a class="hgit" style="text-decoration:none" href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer">İlanı portalda gör ↗</a>`:''}</div>
         ${cip.length?`<div class="ozellik">${cip.map(c=>esc(c)).join(' · ')}</div>`:''}
         ${piyasaKart(i)}
         ${i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}

@@ -580,7 +580,8 @@ function dosyaCiz(){
     l.forEach(x=>{const k=mukKey(x.i);if(!grup.has(k))grup.set(k,[]);grup.get(k).push(x);});
     const yeni=[];
     grup.forEach((g,k)=>{if(UI.asama==='Atananlar'&&!k.startsWith('id:')&&ileri.has(k)){mukGizli+=g.length;return;}
-      const ana=g.find(x=>kapak(x.i))||g[0];
+      // temsilci: fotoğraflı ve Emlakjet dışı ilan önce (Emlakjet fotoğrafı müşteri linkinde açılmıyor), Emlakjet en sona
+      const ana=g.find(x=>kapak(x.i)&&x.i.kaynak!=='emlakjet')||g.find(x=>x.i.kaynak!=='emlakjet')||g.find(x=>kapak(x.i))||g[0];
       if(g.length>1){mukGizli+=g.length-1;ana.ek=[...(ana.ek||[]),'Aynı ilan '+(g.length-1)+' kez daha: '+g.filter(x=>x!==ana).map(x=>x.i.kaynak+(x.i.ilan_no?' #'+x.i.ilan_no:'')).join(', ')];}
       yeni.push(ana);});
     l=yeni;

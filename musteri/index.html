@@ -101,6 +101,7 @@ const M=v=>{const n=+v;if(!n)return '';return n>=1e6?(n/1e6).toLocaleString('tr-
 async function rpc(ad,govde){const r=await fetch(URL_+ad,{method:'POST',headers:{apikey:A,'Content-Type':'application/json'},body:JSON.stringify(govde)});
   const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message||t}catch(e){}throw new Error(m);}return t?JSON.parse(t):null;}
 let V=null;const T={};
+const KAY={sahibinden:'sahibinden\'de',hepsiemlak:'Hepsiemlak\'ta',emlakjet:'Emlakjet\'te'};
 const TK={'Beğendim':'t1','Görmek istiyorum':'t2','İlgilenmiyorum':'t3'};
 const TEPKI=[['Beğendim','👍'],['Görmek istiyorum','👀'],['İlgilenmiyorum','✕']];
 function katYaz(k){k=String(k||'').trim();return /^\d+$/.test(k)?k+'. kat':k;}
@@ -149,7 +150,7 @@ function ciz(){
       <div class="ic">
         <div class="fiyat">${esc(M(i.fiyat))}</div>
         <div class="ozet">${esc([i.oda,i.m2&&Math.round(i.m2)+' m²',katYaz(i.kat)].filter(Boolean).join(' · '))}</div>
-        <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}</div>
+        <div class="yer">📍 ${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:''}${i.portal_url?`<a class="hgit" style="text-decoration:none" href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer">İlanı ${esc(KAY[i.kaynak]||'portalda')} gör ↗</a>`:''}</div>
         ${cip.length?`<div class="ozellik">${cip.map(c=>esc(c)).join(' · ')}</div>`:''}
         ${piyasaKart(i)}
         ${i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}

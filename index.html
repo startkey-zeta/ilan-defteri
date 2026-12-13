@@ -1150,10 +1150,11 @@ async function fotoTara(L){const kalan=L.filter(i=>(i.fotolar||[]).length);
   $('#ftBasla').onclick=async()=>{const md=$('#ftModel').value,M=md==='ikisi'?['haiku','sonnet']:[md],n=Math.max(1,+$('#ftAdet').value||10),tek=$('#ftTekrar').checked;
     const is=kalan.filter(i=>tek||M.some(m=>!((i.detaylar||{}).FotoEtiket||{})[m])).slice(0,n);if(!is.length){$('#ftDurum').textContent='Taranacak ilan yok.';return;}
     $('#ftBasla').disabled=true;let usd=0,ok=0;const H=[];
-    for(let k=0;k<is.length;k++)for(const m of M){$('#ftDurum').textContent=`${k+1}/${is.length} · ${m} · ${is[k].oda||''} ${is[k].konum?(is[k].konum.split(/[,/]/).pop()||'').trim():''}\nŞu ana kadar: $${usd.toFixed(4)}`;
-      try{const r=await fetch('https://isbfyzofapgktjogbrsm.supabase.co/functions/v1/foto_tara',{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},body:JSON.stringify({anahtar:AY.k,id:is[k].id,model:m})});
+    let dur=false;
+    for(let k=0;k<is.length&&!dur;k++)for(const m of M){if(dur)break;$('#ftDurum').textContent=`${k+1}/${is.length} · ${m} · ${is[k].oda||''} ${is[k].konum?(is[k].konum.split(/[,/]/).pop()||'').trim():''}\nŞu ana kadar: $${usd.toFixed(4)}`;
+      try{const r=await fetch('https://isbfyzofapgktjogbrsm.supabase.co/functions/v1/foto-tara',{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},body:JSON.stringify({anahtar:AY.k,id:is[k].id,model:m})});
         const j=await r.json().catch(()=>({hata:'yanıt yok ('+r.status+')'}));if(j.hata)H.push('#'+(is[k].ilan_no||is[k].id)+' '+m+': '+j.hata);else ok++;usd+=+j.usd||0;}
-      catch(e){H.push('#'+(is[k].ilan_no||is[k].id)+': '+e.message+' (foto_tara fonksiyonu kuruldu mu?)');}}
+      catch(e){H.push('Bağlantı kurulamadı ('+e.message+'): Supabase\'deki foto-tara fonksiyonuna ulaşılamıyor. Tarama durduruldu.');dur=true;}}
     $('#ftDurum').textContent=`Bitti: ${ok} tarama · $${usd.toFixed(4)}${H.length?'\n\nSorunlar:\n'+H.join('\n'):''}`;$('#ftBasla').disabled=false;yukle&&yukle();};}
 const topluRaporAdres=L=>'https://zetaradar.com/lab/toplu/#n='+L.filter(i=>i.ilan_no).map(i=>encodeURIComponent(i.ilan_no)).join(',')+'&a='+encodeURIComponent(AY.a);
 function leafletYukle(){if(window.L)return Promise.resolve();return new Promise((ok,h)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(c);

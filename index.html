@@ -1069,9 +1069,9 @@ function linkForm(t){
   const satir=(i,sec)=>{const f=(i.fotolar&&i.fotolar.length)||i.foto_url;return `<label class="secenek" style="align-items:center"><input type="checkbox" data-lk="${i.id}"${sec?' checked':''}><span>${esc(tl(i.fiyat))} · ${esc(ozet(i))}<br><small class="alt">${esc(konumParca(i).mah||i.konum||'')} · ${esc(i.kaynak||'')} #${esc(i.ilan_no||'')}${f?'':' · <b style="color:#b4232c">fotoğraf yok</b>'}</small></span></label>`;};
   const tel0=(()=>{try{return localStorage.getItem('ilandefteri_tel')||''}catch(e){return ''}})();
   const govde=grup.map(([ad,as,sec])=>{const l=bs.filter(b=>as.includes(b.asama)).map(b=>S.ilanlar.find(i=>i.id===b.ilan_id)).filter(Boolean);
-    if(!l.length)return '';return `<details class="blok" ${sec||ad==='Sepet'?'open':''}><summary style="cursor:pointer;font-weight:700;color:var(--ana)">${ad} (${l.length})</summary>${l.map(i=>satir(i,sec)).join('')}</details>`;}).join('');
+    if(!l.length)return '';return `<details class="blok" ${sec||ad==='Sepet'?'open':''}><summary style="cursor:pointer;font-weight:700;color:var(--ana)">${ad} (${l.length}) <button type="button" class="kucuk" data-grupsec="${ad}" style="margin-left:10px;font-weight:600">Tümünü seç</button></summary><div data-grup="${ad}">${l.map(i=>satir(i,sec)).join('')}</div></details>`;}).join('');
   katmanAc(t.musteri+' · müşteri linki',`<div class="blok">
-    <p class="alt" style="margin-top:0">Müşteri linkte fiyat, oda, m², kat, mahalle, bina bilgileri, fotoğraflar ve açıklamayı görür. İlan sahibi, telefon, ofis, ilan başlığı ve portal/Revy bağlantısı gösterilmez; açıklamadaki telefon ve adresler silinir.</p>
+    <p class="alt" style="margin-top:0">Müşteri linkte fiyat, oda, m², kat, mahalle, bina bilgileri, fotoğraflar, açıklama, harita, piyasa bilgi kartı ve yayındaki ilanlarda portal bağlantısını görür. İlan sahibi, telefon, ofis adı, ilan başlığı ve Revy bağlantısı gösterilmez; açıklamadaki firma ve iletişim bilgileri silinir.</p>
     ${govde||'<div class="bos">Bu dosyada paylaşılacak ilan yok.</div>'}
     <div class="ikili" style="margin-top:10px"><label class="alan">Senin WhatsApp numaran (müşteri seçimlerini buraya gönderir)<input id="lkTel" inputmode="tel" value="${esc(tel0)}" placeholder="05xx xxx xx xx"></label><label class="alan">Link kaç gün açık kalsın<input id="lkGun" inputmode="numeric" value="30"></label></div>
     <button class="btn" id="lkOlustur" style="margin-top:12px">Linki oluştur</button>
@@ -1083,6 +1083,11 @@ function linkForm(t){
     el.querySelectorAll('[data-lkkop]').forEach(b=>b.onclick=()=>{kopyala(linkAdres(b.dataset.lkkop)).then(()=>toast('Link kopyalandı'));});
     el.querySelectorAll('[data-lkiptal]').forEach(b=>b.onclick=()=>{if(!confirm('Link kapatılsın mı? Müşteri artık açamaz.'))return;rpc('musteri_link_iptal',{p_anahtar:AY.k,p_kod:b.dataset.lkiptal}).then(eskiCiz);});
     ciz();}).catch(e=>{const el=$('#lkEski');if(el)el.textContent='Linkler okunamadı: '+e.message+' (13_musteri_link.sql çalıştırıldı mı?)';});
+  // grup başına tümünü seç / kaldır
+  document.querySelectorAll('[data-grupsec]').forEach(b=>{const kutular=()=>[...document.querySelectorAll(`[data-grup="${b.dataset.grupsec}"] [data-lk]`)];
+    const yaz=()=>{b.textContent=kutular().every(c=>c.checked)?'Seçimi kaldır':'Tümünü seç';};yaz();
+    b.onclick=e=>{e.preventDefault();e.stopPropagation();const hep=kutular().every(c=>c.checked);kutular().forEach(c=>c.checked=!hep);yaz();};
+    kutular().forEach(c=>c.addEventListener('change',yaz));});
   eskiCiz();
   $('#lkOlustur').onclick=async()=>{
     const ids=[...document.querySelectorAll('[data-lk]:checked')].map(c=>+c.dataset.lk);if(!ids.length)return alert('En az bir ilan seç.');

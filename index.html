@@ -1080,7 +1080,7 @@ function linkForm(t){
   const eskiCiz=()=>rpc('musteri_linkleri',{p_anahtar:AY.k,p_talep:t.id}).then(L=>{UI.linkler=L||[];const el=$('#lkEski');if(!el)return;
     el.innerHTML=(L||[]).length?(L||[]).map(x=>{const say=k=>(x.tepkiler||[]).filter(z=>z.tepki===k).length,gec=x.iptal||(x.son_tarih&&new Date(x.son_tarih)<new Date());
       return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${tarih(x.olusturma)} · ${(x.ilan_ids||[]).length} ilan · 👍 ${say('Beğendim')} · 👀 ${say('Görmek istiyorum')} · ✕ ${say('İlgilenmiyorum')}${x.gonderildi?' · <b>gönderdi '+tarih(x.gonderildi)+'</b>':''}${gec?' · <span style="color:#b4232c">kapalı</span>':''}</span>${gec?'':`<button class="kucuk" data-lkkop="${x.kod}">Kopyala</button><button class="kucuk kir" data-lkiptal="${x.kod}">Kapat</button>`}</div>`;}).join(''):'Henüz link yok.';
-    el.querySelectorAll('[data-lkkop]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(linkAdres(b.dataset.lkkop)).then(()=>toast('Link kopyalandı'));});
+    el.querySelectorAll('[data-lkkop]').forEach(b=>b.onclick=()=>{kopyala(linkAdres(b.dataset.lkkop)).then(()=>toast('Link kopyalandı'));});
     el.querySelectorAll('[data-lkiptal]').forEach(b=>b.onclick=()=>{if(!confirm('Link kapatılsın mı? Müşteri artık açamaz.'))return;rpc('musteri_link_iptal',{p_anahtar:AY.k,p_kod:b.dataset.lkiptal}).then(eskiCiz);});
     ciz();}).catch(e=>{const el=$('#lkEski');if(el)el.textContent='Linkler okunamadı: '+e.message+' (13_musteri_link.sql çalıştırıldı mı?)';});
   eskiCiz();
@@ -1092,7 +1092,7 @@ function linkForm(t){
       const u=linkAdres(kod),mt=String((t.detay||{}).tel||'').replace(/\D/g,'').replace(/^0/,'90');
       const mesaj=`Merhaba, sizin için seçtiğim ${ids.length} evi bu sayfada inceleyebilirsiniz. Beğendiklerinizi işaretleyip bana gönderebilirsiniz:\n${u}`;
       $('#lkSonuc').innerHTML=`<div class="uyari-bant" style="margin-top:12px;display:block"><b>Link hazır (${ids.length} ilan)</b><input readonly value="${esc(u)}" style="width:100%;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px" onclick="this.select()"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="kucuk ana" id="lkKop">Kopyala</button><a class="kucuk" style="text-decoration:none" target="_blank" href="https://wa.me/${mt}?text=${encodeURIComponent(mesaj)}">WhatsApp ile gönder</a><a class="kucuk" style="text-decoration:none" target="id_musteri" href="${esc(u)}">Müşteri gibi aç</a></div></div>`;
-      $('#lkKop').onclick=()=>navigator.clipboard.writeText(u).then(()=>toast('Link kopyalandı'));eskiCiz();}
+      $('#lkKop').onclick=()=>kopyala(u).then(()=>toast('Link kopyalandı'));eskiCiz();}
     catch(e){alert('Link oluşturulamadı: '+e.message+(/function|does not exist/i.test(e.message)?'\n\n13_musteri_link.sql Supabase\'de çalıştırılmamış olabilir.':''));}
     finally{$('#lkOlustur').disabled=false;}
   };
@@ -1109,6 +1109,10 @@ async function sepetHaritaCiz(liste){const el=$('#sepetHarita');if(!el)return;tr
      .bindPopup(`<b>${esc(tl(i.fiyat))}</b><br>${esc(ozet(i))}<br><a href="#" data-hac="${i.id}">İlanı aç</a>`);});
   H.on('popupopen',e=>{const a=e.popup.getElement().querySelector('[data-hac]');if(a)a.onclick=ev=>{ev.preventDefault();ilanAc(+a.dataset.hac);};});
   if(pts.length===1)H.setView(pts[0],16);else H.fitBounds(pts,{padding:[30,30],maxZoom:17});}
+// kopyalama: site https değilken tarayıcı panoya yazma iznini vermiyor (navigator.clipboard yok); eski yöntemle kopyala
+function kopyala(t){return new Promise((ok,hata)=>{try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(ok,()=>eski());return;}}catch(e){}eski();
+  function eski(){const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+    let b=false;try{b=document.execCommand('copy');}catch(e){}a.remove();if(b)ok();else{prompt('Kopyalayın (Ctrl+C):',t);ok();}}});}
 const linkAdres=kod=>location.origin+'/musteri/#k='+kod+'&a='+encodeURIComponent(AY.a);
 function asamaDegis(talep,ilan,asama){
   let neden='';

@@ -58,8 +58,12 @@ main{padding:16px 12px 120px}
 .alt .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
 .alt .bilgi{flex:1;font-size:14px;color:var(--soft)}
 .alt button{background:var(--ana);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
-.buyuk{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:grid;place-items:center;cursor:zoom-out}
-.buyuk img{max-width:100vw;max-height:100vh;object-fit:contain}
+.buyuk{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:10000;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.buyuk img{max-width:100vw;max-height:100vh;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.buyuk button{position:absolute;border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;cursor:pointer;display:grid;place-items:center}
+.buyuk .bk{top:calc(env(safe-area-inset-top) + 12px);right:12px;width:44px;height:44px;font-size:26px;line-height:1}
+.buyuk .bo{top:50%;transform:translateY(-50%);width:48px;height:48px;font-size:30px}.buyuk .bo.s{left:10px}.buyuk .bo.g{right:10px}
+.buyuk .bs{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:50%;transform:translateX(-50%);color:#fff;font-size:14px;background:rgba(0,0,0,.5);padding:4px 12px;border-radius:999px}
 footer{text-align:center;color:var(--soft);font-size:12px;margin-top:24px}
 .harita{height:340px;border-radius:var(--r);border:1px solid var(--line);margin-bottom:18px;z-index:0}
 .mnum span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#14322b;color:#fff;font:700 14px system-ui;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45)}
@@ -141,8 +145,8 @@ function piyasaKart(i){
     if(E.m2f&&E.q50)sat.push(['m² fiyatı',`${TLm(E.m2f)} TL <span class="alt2">· benzerlerde ortası ${TLm(E.q50)} TL</span>`]);
     if(E.kira)sat.push(['Kira tahmini',`ayda ~${TLm(E.kira)} TL <span class="alt2">· ${String(E.am).replace('.',',')} yılda amorti${E.ilce_am?' (ilçe ort. '+String(E.ilce_am).replace('.',',')+' yıl)':''}</span>`]);}
   if(!sat.length)return '';
-  const B=(E&&E.emsal)||[];
-  const tablo=B.length?`<details class="benzer"><summary>Benzer ilanlar (${B.length}) ▾</summary><div style="overflow-x:auto"><table><thead><tr><th>Kat · yaş</th><th>Fiyat</th><th>m²</th><th>TL/m²</th><th>Uzak.</th><th>Durum</th></tr></thead><tbody>${B.map(x=>`<tr><td>${esc([x.kat&&katYaz(x.kat),x.yas&&x.yas+' yaş'].filter(Boolean).join(' · ')||'—')}</td><td>${esc(M(x.f))}</td><td>${x.m2?Math.round(x.m2):''}</td><td>${TLm(x.m2f)}</td><td>${x.mes!=null?x.mes+' m':''}</td><td>${x.s==='ilanda'?'satışta':'kalktı'}</td></tr>`).join('')}</tbody></table></div><div class="alt2" style="margin-top:4px">Benzer ilanlar: aynı oda sayısında, yakın büyüklük, yaş ve kattaki evler; şu an satışta olanlar ile son 6 ay içinde yayından kalkanlar. İlan fiyatlarından hesaplanmıştır${E.t?' ('+esc(E.t.split('-').reverse().join('.'))+')':''}; satış fiyatı pazarlıkla değişebilir.</div></details>`:'';
+  const B=((E&&E.emsal)||[]).slice().sort((a,b)=>(a.s==='ilanda')-(b.s==='ilanda')||(a.mes||0)-(b.mes||0));
+  const tablo=B.length?`<details class="benzer"><summary>Benzer ilanlar (${B.length}) ▾</summary><div style="overflow-x:auto"><table><thead><tr><th>Kat · yaş</th><th>Fiyat</th><th>m²</th><th>TL/m²</th><th>Uzaklık</th></tr></thead><tbody>${B.map((x,k)=>`${k===0||(B[k-1].s==='ilanda')!==(x.s==='ilanda')?`<tr><td colspan="5" style="text-align:left;font-weight:700;color:var(--ana);background:#eef4f0">${x.s==='ilanda'?'Şu an satışta':'Son 6 ayda yayından kalkanlar'}</td></tr>`:''}<tr><td>${esc([x.kat&&katYaz(x.kat),x.yas&&x.yas+' yaş'].filter(Boolean).join(' · ')||'—')}</td><td>${esc(M(x.f))}</td><td>${x.m2?Math.round(x.m2):''}</td><td>${TLm(x.m2f)}</td><td>${x.mes!=null?x.mes+' m':''}</td></tr>`).join('')}</tbody></table></div><div class="alt2" style="margin-top:4px">Benzer ilanlar: aynı oda sayısında, yakın büyüklük, yaş ve kattaki evler. Önce son 6 ay içinde yayından kalkanlar (${B.filter(x=>x.s!=='ilanda').length}), sonra şu an satışta olanlar (${B.filter(x=>x.s==='ilanda').length}) listelenir. İlan fiyatlarından hesaplanmıştır${E.t?' ('+esc(E.t.split('-').reverse().join('.'))+')':''}; satış fiyatı pazarlıkla değişebilir.</div></details>`:'';
   return `<div class="piyasa"><div class="pb"><span class="ik">${ik('kart',18)}</span>Piyasa bilgi kartı</div>${sat.map(([a,b])=>`<div class="ps"><span>${a}</span><span style="flex:1">${b}</span></div>`).join('')}${gosterge}${tablo}</div>`;
 }
 let HARITA=null;const IS={};
@@ -194,8 +198,20 @@ function ciz(){
     const at=()=>{const k=im.parentNode,f=k&&k.parentNode;im.remove();if(k&&!k.querySelector('img')){f.querySelectorAll('.ok,.say').forEach(x=>x.remove());const i=(V.ilanlar||[]).find(x=>String(x.id)===k.dataset.k)||{};k.outerHTML=i.portal_url?`<div class="fotoyok"><a href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--vurgu);font-weight:600"><span class="ik">${ik('foto',18)}</span>Fotoğrafları ilan sayfasında gör ↗</a></div>`:'<div class="fotoyok">Fotoğraflar danışmanınızdan</div>';}};
     const hata=at;
     im.addEventListener('error',hata);if(im.complete&&im.src&&!im.naturalWidth&&im.getAttribute('loading')!=='lazy')hata();});
-  document.querySelectorAll('.kaydir img').forEach(im=>im.onclick=()=>{const d=document.createElement('div');d.className='buyuk';d.innerHTML=`<img src="${esc(im.src)}" referrerpolicy="no-referrer">`;d.onclick=()=>d.remove();document.body.appendChild(d);});
+  document.querySelectorAll('.kaydir img').forEach(im=>im.onclick=()=>{const k=im.parentNode;const L=[...k.querySelectorAll('img')].map(x=>x.src);galeri(L,L.indexOf(im.src));});
 }
+// Büyük fotoğraf: kapat (✕, Esc, boşluğa dokun), ileri-geri (oklar, klavye, kaydırma)
+function galeri(L,n){if(!L.length)return;n=Math.max(0,n);const d=document.createElement('div');d.className='buyuk';d.setAttribute('role','dialog');
+  d.innerHTML=`<img alt="" referrerpolicy="no-referrer"><button class="bk" aria-label="Kapat">✕</button>${L.length>1?'<button class="bo s" aria-label="Önceki">‹</button><button class="bo g" aria-label="Sonraki">›</button><div class="bs"></div>':''}`;
+  const im=d.querySelector('img'),y=()=>{im.src=L[n];const b=d.querySelector('.bs');if(b)b.textContent=(n+1)+' / '+L.length;};
+  const git=a=>{n=(n+a+L.length)%L.length;y();};
+  const kapat=()=>{d.remove();document.removeEventListener('keydown',tus);document.body.style.overflow='';};
+  const tus=e=>{if(e.key==='Escape')kapat();else if(e.key==='ArrowRight')git(1);else if(e.key==='ArrowLeft')git(-1);};
+  d.onclick=e=>{if(e.target===d)kapat();};d.querySelector('.bk').onclick=kapat;
+  if(L.length>1){d.querySelector('.s').onclick=e=>{e.stopPropagation();git(-1);};d.querySelector('.g').onclick=e=>{e.stopPropagation();git(1);};}
+  let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
+  d.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40&&L.length>1)git(dx<0?1:-1);});
+  document.addEventListener('keydown',tus);document.body.style.overflow='hidden';y();document.body.appendChild(d);}
 async function kaydet(id){const t=T[id]||{},k=$('#ky'+id);if(k)k.textContent='Kaydediliyor…';
   try{await rpc('musteri_tepki_kaydet',{p_kod:KOD,p_ilan:id,p_tepki:t.tepki||'',p_not:t.notu||''});if(k)k.textContent='✓ Kaydedildi';}
   catch(e){if(k){k.style.color='#b4232c';k.textContent='Kaydedilemedi: '+e.message;}}}

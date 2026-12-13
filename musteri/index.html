@@ -170,7 +170,12 @@ function ciz(){
   document.querySelectorAll('[data-devam]').forEach(b=>b.onclick=()=>{const e=$('#ac'+b.dataset.devam);e.classList.toggle('tam');b.textContent=e.classList.contains('tam')?'Daha az göster':'Devamını oku';});
   document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const k=document.querySelector(`.kaydir[data-k="${b.dataset.ok}"]`);k.scrollBy({left:k.clientWidth*(+b.dataset.y),behavior:'smooth'});});
   // açılmayan fotoğrafı at; hiç kalmazsa yer tutucu göster
-  document.querySelectorAll('.kaydir img').forEach(im=>{const at=()=>{const k=im.parentNode,f=k&&k.parentNode;im.remove();if(k&&!k.querySelector('img')){f.querySelectorAll('.ok,.say').forEach(x=>x.remove());k.outerHTML='<div class="fotoyok">Fotoğraflar danışmanınızdan</div>';}};if(im.complete&&!im.naturalWidth&&im.src)at();else im.addEventListener('error',at);});
+  // fotoğraf açılmazsa (bazı portallar, örn. Emlakjet, fotoğraflarının başka sitede gösterilmesini sunucu ayarıyla engelliyor)
+  // bir kez açık görüntü aracı (wsrv.nl) üzerinden dene; o da olmazsa fotoğrafı çıkar, hiç kalmazsa yer tutucu göster
+  document.querySelectorAll('.kaydir img').forEach(im=>{
+    const at=()=>{const k=im.parentNode,f=k&&k.parentNode;im.remove();if(k&&!k.querySelector('img')){f.querySelectorAll('.ok,.say').forEach(x=>x.remove());k.outerHTML='<div class="fotoyok">Fotoğraflar danışmanınızdan</div>';}};
+    const hata=()=>{if(!im.dataset.vekil&&/^https?:/.test(im.src)&&!/wsrv\.nl/.test(im.src)){im.dataset.vekil='1';im.src='https://wsrv.nl/?url='+encodeURIComponent(im.src.replace(/^https?:\/\//,''))+'&w=1280&q=82';}else at();};
+    im.addEventListener('error',hata);if(im.complete&&im.src&&!im.naturalWidth&&im.getAttribute('loading')!=='lazy')hata();});
   document.querySelectorAll('.kaydir img').forEach(im=>im.onclick=()=>{const d=document.createElement('div');d.className='buyuk';d.innerHTML=`<img src="${esc(im.src)}" referrerpolicy="no-referrer">`;d.onclick=()=>d.remove();document.body.appendChild(d);});
 }
 async function kaydet(id){const t=T[id]||{},k=$('#ky'+id);if(k)k.textContent='Kaydediliyor…';

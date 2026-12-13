@@ -116,6 +116,7 @@ function piyasaKart(i){
   if(ilk&&son&&Math.abs(ilk-son)>1000){const o=Math.round((son/ilk-1)*100);sat.push(['Fiyat',`${M(ilk)} → <b>${M(son)}</b> <span class="${o<0?'ey':'ep'}">(${o<0?'%'+Math.abs(o)+' indirim':'%'+o+' artış'}${G.length?', '+G.length+' değişiklik':''})</span>`]);}
   else if(bas)sat.push(['Fiyat','yayına girdiğinden beri değişmedi']);
   let gosterge='';
+  if(E&&(!E.n||E.fark==null))sat.push(['Emsallere göre','<span class="alt2">'+(E.yr||400)+' m içinde karşılaştırılabilir yeterli benzer ilan bulunamadı</span>']);
   if(E&&E.n&&E.fark!=null){const f=E.fark,yon=Math.abs(f)<=3?['eo','ortalamada']:f<0?['ey','%'+Math.abs(f)+' uygun']:['ep','%'+f+' yüksek'];
     const x=Math.max(0,Math.min(100,(f+30)/60*100));
     gosterge=`<div class="gst"><div class="gst-c"><span style="left:${x}%"></span></div><div class="gst-y"><span>%30 uygun</span><span>ortalama</span><span>%30 yüksek</span></div></div>`;
@@ -136,13 +137,15 @@ function haritaCiz(L){const el=$('#harita');if(!el||!window.L)return;
   if(pts.length===1)HARITA.setView(pts[0],16);else HARITA.fitBounds(pts,{padding:[30,30],maxZoom:17});}
 function ciz(){
   const L=V.ilanlar||[];
-  $('#bas').textContent=(V.musteri?'Merhaba '+V.musteri+', ':'')+'sizin için seçtiğimiz '+L.length+' ev';
+  const ad=String(V.musteri||'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü\s]/g,' ').trim().split(/\s+/)[0]||'',AD=ad?ad.charAt(0).toLocaleUpperCase('tr-TR')+ad.slice(1).toLocaleLowerCase('tr-TR'):'';
+  $('#bas').textContent=(AD?'Merhaba '+AD+', ':'')+'sizin için seçtiğimiz '+L.length+' ev';
   $('#altbas').textContent='Her evi inceleyip beğendiklerinizi işaretleyin, isterseniz not bırakın. Seçimleriniz otomatik kaydedilir.'+(V.danisman?' · Hazırlayan: '+V.danisman:'');
   if(!L.length){$('#ana').innerHTML='<div class="durum">Bu listede ilan yok.</div>';return;}
   const konum=i=>{const k=(i.detaylar||{}).Konum;return k&&+k.lat&&+k.lng?[+k.lat,+k.lng]:null;};
   const haritaVar=L.some(konum);
   $('#ana').innerHTML=(haritaVar?'<div id="harita" class="harita"></div>':'')+L.map((i,n)=>{
-    const f=i.fotolar||[],d=i.detaylar||{},t=T[i.id]||{};
+    // Revy'nin kendi fotoğraf aracı (revy.com.tr/.../images/external?url=…) yalnız Revy'ye girişte açılır: asıl portal adresini kullan
+    const f=(i.fotolar||[]).map(u=>{const m=String(u).match(/images\/external\?url=([^&]+)/);try{return m?decodeURIComponent(m[1]):u;}catch(e){return u;}}),d=i.detaylar||{},t=T[i.id]||{};
     const cip=[d['Bina Yaşı']&&'Bina yaşı: '+d['Bina Yaşı'],d['Kat Sayısı']&&d['Kat Sayısı']+' katlı bina',d['Isıtma'],d['Asansör']&&(/var|evet/i.test(d['Asansör'])?'Asansörlü':/yok|hayır/i.test(d['Asansör'])?'Asansörsüz':''),d['Otopark']&&!/yok|hayır/i.test(d['Otopark'])&&'Otopark',
       (d['Site içerisinde']||d['Site İçerisinde'])&&(/evet/i.test(d['Site içerisinde']||d['Site İçerisinde'])?'Site içinde':'Site dışı'),d['Eşyalı']&&(/evet/i.test(d['Eşyalı'])?'Eşyalı':'Eşyasız'),d['Kullanım Durumu'],(d['Aidat']||d['Aidat (TL)'])&&'Aidat: '+(d['Aidat']||d['Aidat (TL)']),d['Banyo Sayısı']&&d['Banyo Sayısı']+' banyo',d['Balkon']&&'Balkon: '+d['Balkon']].filter(Boolean);
     return `<article class="ev ${TK[t.tepki]||''}" id="ev${i.id}">

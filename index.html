@@ -999,6 +999,10 @@ function ilanAc(id,yenile){
         ${A.metin?`<details class="ozg"><summary>İlan açıklaması</summary><div class="aciklama">${esc(A.metin)}</div></details>`:''}
       </div>`;})()}
 
+    ${(()=>{const d=i.detaylar||{};const v0=String(d['Kullanım Durumu']||(aciklamaAyristir(i.aciklama).detay.find(([k])=>k==='Kullanım Durumu')||[])[1]||'');
+      const v=/kirac/i.test(v0)?'Kiracılı':/boş/i.test(v0)?'Boş':/mülk|sahib/i.test(v0)?'Mülk Sahibi':'';
+      return `<div class="blok"><h3>Kullanım durumu <span class="alt" style="font-weight:400">(müşteri linkinde görünür)</span></h3><div style="display:flex;gap:6px;flex-wrap:wrap" id="kulSec">${['Boş','Kiracılı','Mülk Sahibi'].map(k=>`<button class="kucuk${v===k?' on':''}" data-kul="${k}" style="${v===k?'background:var(--ana);color:#fff;border-color:var(--ana)':''}">${k==='Mülk Sahibi'?'Mülk sahibi oturuyor':k}</button>`).join('')}${v&&!d['Kullanım Durumu']?'<span class="alt" style="align-self:center">Revy açıklamasından</span>':''}</div></div>`;})()}
+
     <div style="display:flex;gap:8px;margin:10px">
       <button class="btn ikincil" id="durumBtn">${kalkisT(i)!=null?'📢 İlandakilere taşı':'📦 İlandan kalkanlara taşı'}</button>
       <button class="btn tehlike" id="ilanSil">Sil</button></div>`);
@@ -1030,6 +1034,10 @@ function ilanAc(id,yenile){
   document.querySelectorAll('[data-et]').forEach(c=>c.onchange=()=>{const k=c.dataset.et,l=(i.havuz_etiket||[]).filter(x=>x!==k);if(c.checked)l.push(k);etKaydet(l);});
   $('#etEkle').onclick=()=>{const v=$('#etYeni').value.trim();if(v)etKaydet([...new Set([...(i.havuz_etiket||[]),v])]);};
   $('#notEkle').onclick=()=>{const m=$('#notm').value.trim();if(!m)return;islem('not_ekle',{ilan_id:id,talep_id:$('#nott').value,metin:m},'Not eklendi');};
+  document.querySelectorAll('[data-kul]').forEach(b=>b.onclick=async()=>{const yeni=b.classList.contains('on')?'':b.dataset.kul;
+    try{await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:id,p_ek:{'Kullanım Durumu':yeni}});i.detaylar=i.detaylar||{};if(yeni)i.detaylar['Kullanım Durumu']=yeni;else delete i.detaylar['Kullanım Durumu'];
+      document.querySelectorAll('[data-kul]').forEach(x=>{const on=x.dataset.kul===yeni;x.classList.toggle('on',on);x.style.cssText=on?'background:var(--ana);color:#fff;border-color:var(--ana)':'';});toast(yeni?'Kullanım: '+(yeni==='Mülk Sahibi'?'mülk sahibi oturuyor':yeni.toLocaleLowerCase('tr-TR')):'Kullanım durumu silindi');}
+    catch(e){alert('Kaydedilemedi: '+e.message+' (20_musteri_konum_kullanim.sql çalıştırıldı mı?)');}});
   $('#durumBtn').onclick=()=>{const kal=kalkisT(i)!=null;islem('ilan_guncelle',{id,durum:kal?'yayinda':'pasif'},kal?'İlandakilere taşındı':'İlandan kalkanlara taşındı');};
   $('#ilanSil').onclick=async()=>{if(confirm('Bu ilan tamamen silinsin mi? (Tüm dosyalardan ve notlarıyla birlikte)')){await islem('ilan_sil',{id},'Silindi');katmanKapat();}};
 }
@@ -1078,9 +1086,14 @@ function linkForm(t){
     <button class="btn" id="lkOlustur" style="margin-top:12px">Linki oluştur</button>
     <div id="lkSonuc"></div>
     <h3 style="margin:22px 0 6px;color:var(--ana)">Önceki linkler</h3><div id="lkEski" class="alt">Yükleniyor…</div></div>`);
+  // Linkteki her ilanın dönüşü: beğendi / görmek istiyor / ilgilenmiyor / işaretlemedi (notlarıyla)
+  const donusler=x=>{const tp={};(x.tepkiler||[]).forEach(z=>tp[z.ilan_id]=z);const ids=x.ilan_ids||[];if(!ids.length)return '';
+    const sat=(id,n)=>{const i=S.tum.find(y=>y.id===id)||{},z=tp[id]||{};return `<div style="padding:3px 0">#${n+1} ${esc([i.oda,i.m2&&Math.round(i.m2)+' m²',(i.konum||'').split(/[,/]/).pop().trim(),i.fiyat&&kisaTL(i.fiyat)+' TL'].filter(Boolean).join(' · ')||('ilan '+id))}${z.notu?' <i style="color:var(--ink)">— '+esc(z.notu)+'</i>':''}</div>`;};
+    const G=[['Beğendi','Beğendim','#1f7a5c'],['Görmek istiyor','Görmek istiyorum','#8a5e00'],['İlgilenmiyor','İlgilenmiyorum','#666'],['İşaretlemedi','','#999']].map(([b,k,r])=>{const L2=ids.map((id,n)=>[id,n]).filter(([id])=>((tp[id]||{}).tepki||'')===k);return L2.length?`<div style="margin-top:6px"><b style="color:${r}">${b} (${L2.length})</b>${L2.map(([id,n])=>sat(id,n)).join('')}</div>`:'';}).join('');
+    return `<details style="flex-basis:100%"><summary style="cursor:pointer;color:var(--ana);font-weight:600">Dönüşleri gör</summary><div style="padding:2px 0 4px 6px;font-size:13px">${G}</div></details>`;};
   const eskiCiz=()=>rpc('musteri_linkleri',{p_anahtar:AY.k,p_talep:t.id}).then(L=>{UI.linkler=L||[];const el=$('#lkEski');if(!el)return;
     el.innerHTML=(L||[]).length?(L||[]).map(x=>{const say=k=>(x.tepkiler||[]).filter(z=>z.tepki===k).length,gec=x.iptal||(x.son_tarih&&new Date(x.son_tarih)<new Date());
-      return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${tarih(x.olusturma)} · ${(x.ilan_ids||[]).length} ilan · 👍 ${say('Beğendim')} · 👀 ${say('Görmek istiyorum')} · ✕ ${say('İlgilenmiyorum')}${x.gonderildi?' · <b>gönderdi '+tarih(x.gonderildi)+'</b>':''}${gec?' · <span style="color:#b4232c">kapalı</span>':''}</span>${gec?'':`<button class="kucuk" data-lkkop="${x.kod}">Kopyala</button><button class="kucuk" data-lkiptal="${x.kod}">Kapat</button>`}<button class="kucuk kir" data-lksil="${x.kod}">Sil</button>${x.genel_not?`<div style="flex-basis:100%;background:#f5faf7;border-left:3px solid var(--ana);padding:6px 10px;border-radius:6px;color:var(--ink)">💬 ${esc(x.genel_not)}${x.genel_tarih?' <small class="alt">('+tarih(x.genel_tarih)+')</small>':''}</div>`:''}</div>`;}).join(''):'Henüz link yok.';
+      return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">${tarih(x.olusturma)} · ${(x.ilan_ids||[]).length} ilan · 👍 ${say('Beğendim')} · 👀 ${say('Görmek istiyorum')} · ✕ ${say('İlgilenmiyorum')} · işaretsiz ${(x.ilan_ids||[]).length-(x.tepkiler||[]).filter(z=>z.tepki).length}${x.gonderildi?' · <b>gönderdi '+tarih(x.gonderildi)+'</b>':''}${gec?' · <span style="color:#b4232c">kapalı</span>':''}</span>${gec?'':`<button class="kucuk" data-lkkop="${x.kod}">Kopyala</button><button class="kucuk" data-lkiptal="${x.kod}">Kapat</button>`}<button class="kucuk kir" data-lksil="${x.kod}">Sil</button>${donusler(x)}${x.genel_not?`<div style="flex-basis:100%;background:#f5faf7;border-left:3px solid var(--ana);padding:6px 10px;border-radius:6px;color:var(--ink)">💬 ${esc(x.genel_not)}${x.genel_tarih?' <small class="alt">('+tarih(x.genel_tarih)+')</small>':''}</div>`:''}</div>`;}).join(''):'Henüz link yok.';
     el.querySelectorAll('[data-lkkop]').forEach(b=>b.onclick=()=>{kopyala(linkAdres(b.dataset.lkkop)).then(()=>toast('Link kopyalandı'));});
     el.querySelectorAll('[data-lksil]').forEach(b=>b.onclick=()=>{if(!confirm('Link ve müşterinin bu linkteki tepkileri kalıcı olarak silinsin mi?'))return;rpc('musteri_link_sil',{p_anahtar:AY.k,p_kod:b.dataset.lksil}).then(eskiCiz).catch(e=>alert('Silinemedi: '+e.message+' (19_musteri_yorum_sil.sql çalıştırıldı mı?)'));});
     el.querySelectorAll('[data-lkiptal]').forEach(b=>b.onclick=()=>{if(!confirm('Link kapatılsın mı? Müşteri artık açamaz.'))return;rpc('musteri_link_iptal',{p_anahtar:AY.k,p_kod:b.dataset.lkiptal}).then(eskiCiz);});

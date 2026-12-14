@@ -33,7 +33,8 @@ main{max-width:860px;margin:0 auto;padding:10px 10px 90px}
 .kart .bas{font-weight:650;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fiyat{font-weight:700;color:var(--ana);white-space:nowrap}
 .alt{color:var(--soft);font-size:12.5px}
-.rozet{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:#e8efec;color:var(--ana);margin:2px 4px 0 0;white-space:nowrap}
+.rozet{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;background:#e8efec;color:var(--ana);margin:2px 4px 0 0;white-space:nowrap;max-width:100%}
+.rozet.gri{white-space:normal;overflow-wrap:anywhere}
 .rozet.kirmizi{background:#fbe5e6;color:var(--uyari)}
 .rozet.sari{background:#fbf0dc;color:var(--sari)}
 .rozet.gri{background:#eceeed;color:#6b7470}
@@ -1188,54 +1189,85 @@ function nktSeg(p,a,b){// metre cinsinden noktanın doğru parçasına uzaklığ
   return Math.hypot(ax+t*dx,ay+t*dy);}
 function geoUz(p,g){if(!g||!g.length)return 1e9;let m=1e9;for(let k=0;k<g.length-1;k++)m=Math.min(m,nktSeg(p,g[k],g[k+1]));if(g.length===1)m=mesafeM(p.lat,p.lon,g[0].lat,g[0].lon);return m;}
 function icinde(p,g){let ic=false;for(let a=0,b=g.length-1;a<g.length;b=a++){const xi=g[a].lon,yi=g[a].lat,xj=g[b].lon,yj=g[b].lat;if(((yi>p.lat)!==(yj>p.lat))&&(p.lon<(xj-xi)*(p.lat-yi)/(yj-yi)+xi))ic=!ic;}return ic;}
+// sokak genişliği: en yakın yolun iki yakasındaki binalar arası mesafe (yola dik ışın, 3 noktada ölçüp ortanca)
+function sokakGenislik(p,yolGeo,binalar){if(!yolGeo||yolGeo.length<2||!binalar.length)return null;
+  const k=Math.cos(p.lat*Math.PI/180),X=v=>[(v.lon-p.lon)*k*111320,(v.lat-p.lat)*110540];
+  // noktaya en yakın yol parçası
+  let en=null;for(let a=0;a<yolGeo.length-1;a++){const A=X(yolGeo[a]),B=X(yolGeo[a+1]),dx=B[0]-A[0],dy=B[1]-A[1],L=dx*dx+dy*dy;if(!L)continue;let t=-(A[0]*dx+A[1]*dy)/L;t=Math.max(0,Math.min(1,t));const P=[A[0]+t*dx,A[1]+t*dy],d=Math.hypot(P[0],P[1]);if(!en||d<en.d)en={A,B,P,d,L:Math.sqrt(L)};}
+  if(!en)return null;const u=[(en.B[0]-en.A[0])/en.L,(en.B[1]-en.A[1])/en.L],n=[-u[1],u[0]];
+  const kenar=[];binalar.forEach(b=>{const g=(b.geometry||[]).map(X);for(let a=0;a<g.length-1;a++)kenar.push([g[a],g[a+1]]);});
+  const isin=(O,d)=>{let m=null;kenar.forEach(([A,B])=>{const ex=B[0]-A[0],ey=B[1]-A[1],den=d[0]*ey-d[1]*ex;if(Math.abs(den)<1e-9)return;
+      const t=((A[0]-O[0])*ey-(A[1]-O[1])*ex)/den,s2=((A[0]-O[0])*d[1]-(A[1]-O[1])*d[0])/den;if(t>0.3&&t<30&&s2>=0&&s2<=1&&(m==null||t<m))m=t;});return m;};
+  const ol=[];[-10,0,10].forEach(o=>{const O=[en.P[0]+u[0]*o,en.P[1]+u[1]*o],a=isin(O,n),b=isin(O,[-n[0],-n[1]]);if(a!=null&&b!=null)ol.push(a+b);});
+  if(!ol.length)return null;ol.sort((x,y)=>x-y);return Math.round(ol[Math.floor(ol.length/2)]);}
 const YOL_SINIF={motorway:'Ana yol',trunk:'Ana yol',primary:'Ana cadde',secondary:'Cadde',tertiary:'Cadde',unclassified:'Sokak',residential:'Sokak',living_street:'Dar sokak',service:'Servis yolu',pedestrian:'Yaya yolu',footway:'Yaya yolu',steps:'Merdivenli yol'};
 async function cevreSorgu(lat,lon){
   const q=`[out:json][timeout:25];
 way(around:45,${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|steps)$"]->.y;.y out tags geom;
-(way(around:250,${lat},${lon})[leisure~"^(park|garden|playground|pitch)$"];relation(around:250,${lat},${lon})[leisure=park];way(around:250,${lat},${lon})[landuse~"^(grass|recreation_ground|forest|meadow)$"];way(around:250,${lat},${lon})[place=square];way(around:250,${lat},${lon})[highway=pedestrian][area=yes];)->.g;.g out tags geom;
-way(around:1000,${lat},${lon})[natural=coastline];out geom;
-way(around:60,${lat},${lon})[building];out count;`;
-  let son;for(const u of OVP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-      if(r.status===429||r.status>=500){son='servis meşgul ('+r.status+')';continue;}if(!r.ok){son='HTTP '+r.status;continue;}return await r.json();}catch(e){son=e.message;}}
+(way(around:60,${lat},${lon})[leisure~"^(park|garden|playground)$"];relation(around:60,${lat},${lon})[leisure=park];way(around:60,${lat},${lon})[landuse~"^(grass|recreation_ground|forest|meadow)$"];way(around:60,${lat},${lon})[place=square];way(around:60,${lat},${lon})[highway=pedestrian][area=yes];)->.g;.g out tags geom;
+(node(around:1200,${lat},${lon})[railway~"^(station|halt|tram_stop|subway_entrance)$"];node(around:1200,${lat},${lon})[public_transport=station];)->.ist;.ist out tags;
+way(around:400,${lat},${lon})[highway~"^(trunk|primary|secondary|tertiary)$"];out tags geom;
+way(around:1500,${lat},${lon})[natural=coastline];out geom;
+way(around:60,${lat},${lon})[building];out count;
+way(around:45,${lat},${lon})[building];out tags geom;`;
+  // ücretsiz servis yoğunken JSON yerine XML hata sayfası (ya da 429) döndürür: bekle, öteki sunucuyu dene, en çok 4 tur
+  let son;for(let tur=0;tur<4;tur++){for(const u of OVP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+        const t=await r.text();if(r.ok&&/^\s*\{/.test(t)){const j=JSON.parse(t);if(!(j.remark&&/runtime error|timed out|rate/i.test(j.remark)))return j;son='servis yoğun';}
+        else son=r.status===429||/rate_limited|too many/i.test(t)?'servis yoğun (sık istek)':/timeout|timed out/i.test(t)?'servis zaman aşımı':'servis hata sayfası döndürdü ('+r.status+')';}
+      catch(e){son=e.message;}}
+    if(typeof window.cevreBekleme==='function')window.cevreBekleme(tur+1);await new Promise(r=>setTimeout(r,5000*(tur+1)));}
   throw new Error(son||'Overpass yanıt vermedi');}
 function cevreHesap(j,lat,lon,yaklasik){const p={lat,lon},E=j.elements||[];
-  const yollar=E.filter(e=>e.type==='way'&&e.tags&&e.tags.highway&&!e.tags.area&&YOL_SINIF[e.tags.highway]).map(e=>({s:e.tags.highway,ad:e.tags.name||'',m:geoUz(p,e.geometry)})).sort((a,b)=>a.m-b.m);
+  const yollar=E.filter(e=>e.type==='way'&&e.tags&&e.tags.highway&&!e.tags.area&&YOL_SINIF[e.tags.highway]).map(e=>({s:e.tags.highway,ad:e.tags.name||'',m:geoUz(p,e.geometry),g:e.geometry})).sort((a,b)=>a.m-b.m);
+  const binalar=E.filter(e=>e.type==='way'&&e.tags&&e.tags.building&&e.geometry);
+  // raylı istasyon: metro, İZBAN, banliyö, tramvay (otobüs durağı sayılmaz)
+  const istTur=t=>t.railway==='tram_stop'||t.tram==='yes'?'tramvay':/subway/.test(t.station||'')||t.subway==='yes'||t.railway==='subway_entrance'?'metro':t.railway==='station'||t.railway==='halt'||t.train==='yes'?(/izban/i.test((t.network||'')+(t.operator||'')+(t.name||''))?'İZBAN':'tren/İZBAN'):'';
+  const ist=E.filter(e=>e.type==='node'&&e.tags&&istTur(e.tags)).map(e=>({ad:(e.tags.name||'').replace(/\s*(Metro|İstasyonu|Tramvay Durağı)\s*$/i,''),tur:istTur(e.tags),m:mesafeM(lat,lon,e.lat,e.lon)})).sort((a,b)=>a.m-b.m);
+  // ana cadde: evin önündeki yol değilse en yakın ana/orta cadde
+  const cadde=E.filter(e=>e.type==='way'&&e.tags&&/^(trunk|primary|secondary|tertiary)$/.test(e.tags.highway||'')&&e.geometry).map(e=>({ad:e.tags.name||'',m:geoUz(p,e.geometry)})).sort((a,b)=>a.m-b.m)[0]||null;
   const yesil=E.filter(e=>e.tags&&(e.tags.leisure||e.tags.landuse||e.tags.place==='square'||(e.tags.highway==='pedestrian'&&e.tags.area))).map(e=>{const g=e.geometry||((e.members||[]).flatMap(x=>x.geometry||[]));return {ad:e.tags.name||'',tur:e.tags.leisure||e.tags.landuse||'meydan',m:g.length>2&&icinde(p,g)?0:geoUz(p,g)};}).filter(x=>x.m<1e8).sort((a,b)=>a.m-b.m);
   const kiyi=E.filter(e=>e.tags&&e.tags.natural==='coastline').map(e=>geoUz(p,e.geometry)).sort((a,b)=>a-b)[0];
   const cnt=E.find(e=>e.type==='count');const bina=cnt?+(cnt.tags.ways||cnt.tags.total||0):null;
-  const y=yollar[0]||null;const adlar=new Set(yollar.filter(x=>x.m<=22&&x.ad&&!/footway|steps|service/.test(x.s)).map(x=>x.ad));const kose=adlar.size>=2;
+  const y=yollar[0]||null;const gen=y&&!yaklasik?sokakGenislik(p,y.g,binalar):null;const genT=gen==null?'':gen<8?'dar':gen<=15?'orta':'geniş';const adlar=new Set(yollar.filter(x=>x.m<=22&&x.ad&&!/footway|steps|service/.test(x.s)).map(x=>x.ad));const kose=adlar.size>=2;
   const yg=yesil.find(x=>x.tur!=='pitch')||yesil[0]||null;
   const yog=bina==null?null:bina>=30?'çok yoğun':bina>=15?'yoğun':bina>=6?'orta':'seyrek';
   // konum puanı (1–5): 3'ten başlar, kurallar açık
   let pu=3;const neden=[];
-  if(yg&&yg.m<=60){pu+=1;neden.push('yeşil alana yakın');}
-  if(kiyi!=null&&kiyi<=300){pu+=1;neden.push('denize yakın');}
+  const ist0=ist[0]||null;
+  if(ist0&&ist0.m<=500){pu+=1;neden.push(ist0.tur+' istasyonuna yürüme mesafesi');}else if(ist0&&ist0.m<=1000){pu+=0.5;neden.push(ist0.tur+' 1 km içinde');}
+  if(kiyi!=null&&kiyi<=500){pu+=1;neden.push('sahile yakın');}else if(kiyi!=null&&kiyi<=1000){pu+=0.5;neden.push('sahile 1 km içinde');}
+  if(cadde&&cadde.m>20&&cadde.m<=250){pu+=0.5;neden.push('ana caddeye yakın');}
+  if(yg&&yg.m<=30){pu+=0.5;neden.push('park cepheli');}
   if(kose){pu+=0.5;neden.push('köşe başı');}
-  if(y&&/^(living_street|service|footway|steps|pedestrian)$/.test(y.s)&&(bina||0)>=15){pu-=1;neden.push('dar/servis yolu + yoğun yapılaşma');}
+  if(gen!=null){if(gen<8){pu-=1;neden.push('dar sokak (binalar arası ~'+gen+' m)');}else if(gen>15){pu+=0.5;neden.push('geniş/ferah sokak (~'+gen+' m)');}}
+  else if(y&&/^(living_street|service|footway|steps|pedestrian)$/.test(y.s)&&(bina||0)>=15){pu-=1;neden.push('dar/servis yolu + yoğun yapılaşma');}
   else if(y&&/^(residential|unclassified)$/.test(y.s)&&(bina||0)>=30){pu-=1;neden.push('sokak + çok yoğun yapılaşma');}
-  if(y&&/^(motorway|trunk|primary)$/.test(y.s)&&y.m<=20){pu-=0.5;neden.push('ana cadde gürültüsü');}
+  if(y&&/^(motorway|trunk|primary)$/.test(y.s)&&y.m<=20){pu-=0.5;neden.push('ana cadde üzerinde (gürültü)');}
   pu=Math.max(1,Math.min(5,Math.round(pu*2)/2));
   return {t:new Date().toISOString().slice(0,10),yol:y?YOL_SINIF[y.s]:'',yol_osm:y?y.s:'',yol_ad:y?y.ad:'',yol_m:y?Math.round(y.m):null,kose,
-    yesil_m:yg?Math.round(yg.m):null,yesil_ad:yg?yg.ad:'',deniz_m:kiyi!=null?Math.round(kiyi):null,bina60:bina,yogunluk:yog,yaklasik:!!yaklasik,puan:yaklasik?null:pu,neden};}
+    sokak_m:gen,sokak:genT,ist_m:ist0?Math.round(ist0.m):null,ist_ad:ist0?ist0.ad:'',ist_tur:ist0?ist0.tur:'',cadde_m:cadde?Math.round(cadde.m):null,cadde_ad:cadde?cadde.ad:'',yesil_m:yg?Math.round(yg.m):null,yesil_ad:yg?yg.ad:'',deniz_m:kiyi!=null?Math.round(kiyi):null,bina60:bina,yogunluk:yog,yaklasik:!!yaklasik,puan:yaklasik?null:pu,neden};}
 function cevreOzet(i){const c=cevreEt(i);if(!c)return '';if(c.hata)return '📍 çevre: '+c.hata;
-  const p=[c.yol?(c.yol+(c.yol_ad?' ('+c.yol_ad+')':'')):'',c.kose?'köşe başı':'',c.yesil_m!=null?(c.yesil_m===0?'yeşil alan içinde':'yeşile '+c.yesil_m+' m'):'',c.deniz_m!=null&&c.deniz_m<=800?'denize '+c.deniz_m+' m':'',c.yogunluk?'yapılaşma '+c.yogunluk:''].filter(Boolean);
+  const p=[c.yol?(c.yol+(c.yol_ad?' ('+c.yol_ad+')':'')):'',c.sokak_m!=null?(c.sokak==='dar'?'⚠ ':'')+c.sokak+' sokak, binalar arası ~'+c.sokak_m+' m':(c.t&&!c.yaklasik&&c.yol?'genişlik ölçülemedi':''),c.kose?'köşe başı':'',c.yesil_m!=null&&c.yesil_m<=30?'park cepheli':'',
+    c.ist_m!=null?c.ist_tur+(c.ist_ad?' ('+c.ist_ad+')':'')+' '+c.ist_m+' m':(c.ist_tur===undefined?'':'raylı istasyon 1,2 km içinde yok'),
+    c.cadde_m!=null&&c.cadde_m>20?'caddeye '+c.cadde_m+' m'+(c.cadde_ad?' ('+c.cadde_ad+')':''):'',
+    c.deniz_m!=null&&c.deniz_m<=1500?'sahile '+c.deniz_m+' m':''].filter(Boolean);
   return '📍 '+(c.yaklasik?'konum yaklaşık · ':(c.puan!=null?'konum '+String(c.puan).replace('.',',')+'/5 · ':''))+p.join(' · ');}
 // aynı koordinata düşen ilan sayısı: 3+ ise iğne kaba konulmuş (mahalle merkezi vb.)
 function konumSayac(){const m=new Map();S.tum.forEach(i=>{const k=konumu(i);if(!k)return;const a=k[0].toFixed(4)+','+k[1].toFixed(4);m.set(a,(m.get(a)||0)+1);});return m;}
 async function cevreAnaliz(L){const say=konumSayac();const kon=L.filter(i=>konumu(i)),yok=L.length-kon.length;
   katmanAc('Konum analizi',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
-    <p class="alt">Her ilanın konumunun çevresi OpenStreetMap haritasından okunur: en yakın yolun türü, köşe başı mı, yeşil alan ve deniz uzaklığı, 60 m içindeki bina sayısı. Ücretsiz, yapay zekâsız. İlan başına ~2 sn.</p>
+    <p class="alt">Her ilanın konumunun çevresi OpenStreetMap haritasından okunur: önündeki yolun türü ve binadan binaya genişliği, köşe başı mı, park cephesi, metro/İZBAN/tramvay istasyonuna, ana caddeye ve sahile uzaklık. Ücretsiz, yapay zekâsız. İlan başına ~3 sn; servis yoğunsa bekleyip yeniden dener.</p>
     ${yok?`<p style="color:#9a4b12">${yok} ilanın konumu yok; önce 🛰 Revy'den topla.</p>`:''}
     <p><b>${kon.length}</b> konumlu ilan · ${kon.filter(cevreEt).length} tanesi analiz edilmiş</p>
     <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="cvTekrar"> Analiz edilmişleri de yeniden yap</label>
     <button class="btn" id="cvBasla">Başlat</button><div id="cvDurum" style="margin-top:10px;white-space:pre-line"></div></div>`);
   $('#cvBasla').onclick=async()=>{const tek=$('#cvTekrar').checked;const is=kon.filter(i=>tek||!cevreEt(i)||cevreEt(i).hata);if(!is.length){$('#cvDurum').textContent='Yapılacak ilan yok.';return;}
-    $('#cvBasla').disabled=true;let ok=0;const H=[];
+    $('#cvBasla').disabled=true;let ok=0;const H=[];window.cevreBekleme=t=>{const d=$('#cvDurum');if(d)d.textContent+=`\nharita servisi yoğun, ${5*t} sn bekleniyor…`;};
     for(let k=0;k<is.length;k++){const i=is[k],c=konumu(i);$('#cvDurum').textContent=`${k+1}/${is.length} · ${i.oda||''} ${(i.konum||'').split(/[,/]/).pop().trim()}`;
       const yak=(say.get(c[0].toFixed(4)+','+c[1].toFixed(4))||0)>=3;let sonuc;
       try{sonuc=cevreHesap(await cevreSorgu(c[0],c[1]),c[0],c[1],yak);ok++;}catch(e){sonuc={hata:e.message,t:new Date().toISOString().slice(0,10)};H.push('#'+(i.ilan_no||i.id)+': '+e.message);}
       try{await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:i.id,p_ek:{Cevre:sonuc}});i.detaylar=Object.assign({},i.detaylar||{},{Cevre:sonuc});}catch(e){H.push('#'+(i.ilan_no||i.id)+' kaydedilemedi: '+e.message);}
-      await new Promise(r=>setTimeout(r,1100));}
+      await new Promise(r=>setTimeout(r,2500));}
     $('#cvDurum').textContent=`Bitti: ${ok} ilan${H.length?'\n\nSorunlar:\n'+H.slice(0,10).join('\n'):''}\n\nSırala → "Konum puanı" ile en iyi konumlar üste gelir.`;$('#cvBasla').disabled=false;try{ciz();}catch(e){}};}
 async function revyTopla(L){const hedef=L.filter(i=>i.ilan_no&&(!kapak(i)||!konumu(i)||asansorGerek(i)));
   if(!hedef.length){toast('Listedeki ilanların kapağı, konumu ve gereken asansör bilgisi tam.');return;}

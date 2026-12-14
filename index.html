@@ -588,9 +588,9 @@ function dosyaCiz(){
   }
   // sıralama (12.12.2026): fiyat, m² fiyatı, ilan tarihi
   const ilanT=i=>{const v=i.ilan_tarihi||i.eklendi||'';const d=Date.parse(v);return isNaN(d)?0:d;},m2f=i=>(+i.fiyat&&+i.m2)?i.fiyat/i.m2:null;
-  const SIRA={pa:[i=>{const e=onEt(i);return e&&e.puan?e.puan*10-(e.virane_suphesi?5:0):null;},-1],fa:[i=>+i.fiyat||null,1],fz:[i=>+i.fiyat||null,-1],ma:[m2f,1],mz:[m2f,-1],ty:[ilanT,-1],te:[ilanT,1]};
+  const SIRA={ka:[i=>{const c=cevreEt(i);return c&&c.puan!=null?c.puan:null;},-1],pa:[i=>{const e=onEt(i);return e&&e.puan?e.puan*10-(e.virane_suphesi?5:0):null;},-1],fa:[i=>+i.fiyat||null,1],fz:[i=>+i.fiyat||null,-1],ma:[m2f,1],mz:[m2f,-1],ty:[ilanT,-1],te:[ilanT,1]};
   if(SIRA[F.sira]){const [f,y]=SIRA[F.sira];l=l.slice().sort((a,b)=>{const x=f(a.i),z=f(b.i);if(!x&&!z)return 0;if(!x)return 1;if(z==null||!z)return -1;return (x-z)*y;});}
-  const siraSec=`<select class="fsel${F.sira?' dolu':''}" data-df="sira"><option value="">Sırala</option>${[['pa','Ön tarama puanı'],['fa','Fiyat: artan'],['fz','Fiyat: azalan'],['ma','m² fiyatı: artan'],['mz','m² fiyatı: azalan'],['ty','Tarih: en yeni'],['te','Tarih: en eski']].map(([k,y])=>`<option value="${k}"${F.sira===k?' selected':''}>${y}</option>`).join('')}</select>`;
+  const siraSec=`<select class="fsel${F.sira?' dolu':''}" data-df="sira"><option value="">Sırala</option>${[['ka','Konum puanı'],['pa','Ön tarama puanı'],['fa','Fiyat: artan'],['fz','Fiyat: azalan'],['ma','m² fiyatı: artan'],['mz','m² fiyatı: azalan'],['ty','Tarih: en yeni'],['te','Tarih: en eski']].map(([k,y])=>`<option value="${k}"${F.sira===k?' selected':''}>${y}</option>`).join('')}</select>`;
   const mTL=v=>v?String(v/1e6).replace('.',','):'';
   const filtreBar=tum>1||dfAktif?`<div class="arac filtre">${sec('ilce',ilceOps,F.ilce,'İlçe')}${sec('mah',mahOps,F.mah,'Mahalle')}${sec('oda',odaOps,F.oda,'Oda')}${yasSec}${katSec}${asanSec}
       <input class="fsel fiy${F.f1?' dolu':''}" data-df="f1" inputmode="decimal" placeholder="Min M TL" value="${mTL(F.f1)}"><input class="fsel fiy${F.f2?' dolu':''}" data-df="f2" inputmode="decimal" placeholder="Max M TL" value="${mTL(F.f2)}">
@@ -607,7 +607,7 @@ function dosyaCiz(){
     <div class="arac" style="align-items:center">${UI.asama!=='Atananlar'?`<button class="cip" data-asama="Atananlar">← İlanlar</button>`:''}<b style="font-size:16px;color:var(--ana)">${G.bas} (${dfAktif?l.length+' / '+tum:l.length})</b>${mukGizli||UI.mukGoster?`<button class="cip" id="mukGoster">${UI.mukGoster?'Mükerrerleri birleştir':mukGizli+' mükerrer gizlendi · göster'}</button>`:''}${UI.asama==='Atananlar'&&bs.some(b=>b.asama==='Elendi')?`<button class="cip" data-asama="Elendi" style="margin-left:auto">Çıkarılanlar (${bs.filter(b=>b.asama==='Elendi'&&S.ilanlar.some(i=>i.id===b.ilan_id)).length})</button>`:''}</div>
     ${dsBar}${filtreBar}
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
-    ${UI.asama==='Atananlar'&&l.length?`<div class="arac"><button class="kucuk" id="revyToplaBtn">🛰 Revy'den topla (${l.filter(x=>x.i.ilan_no&&(!kapak(x.i)||!konumu(x.i)||asansorGerek(x.i))).length})</button><button class="kucuk ana" id="onTaramaBtn">✨ Ön tarama</button><span class="alt" style="align-self:center">${l.filter(x=>onEt(x.i)&&!onEt(x.i).hata).length}/${l.length} puanlı · ${l.filter(x=>kapak(x.i)).length} kapaklı · ${l.filter(x=>konumu(x.i)).length} konumlu</span></div>`:''}
+    ${UI.asama==='Atananlar'&&l.length?`<div class="arac"><button class="kucuk" id="revyToplaBtn">🛰 Revy'den topla (${l.filter(x=>x.i.ilan_no&&(!kapak(x.i)||!konumu(x.i)||asansorGerek(x.i))).length})</button><button class="kucuk ana" id="cevreBtn">📍 Konum analizi</button><button class="kucuk" id="onTaramaBtn">✨ Ön tarama</button><span class="alt" style="align-self:center">${l.filter(x=>cevreEt(x.i)&&!cevreEt(x.i).hata).length} konum analizli · ${l.filter(x=>onEt(x.i)&&!onEt(x.i).hata).length}/${l.length} puanlı · ${l.filter(x=>kapak(x.i)).length} kapaklı · ${l.filter(x=>konumu(x.i)).length} konumlu</span></div>`:''}
     ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><button class="kucuk" id="fotoTaraBtn">🔍 Fotoğrafları tara</button><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
@@ -618,13 +618,14 @@ function dosyaCiz(){
       else if(b.asama==='Elendi')s=dg(i.id,'Atananlar','↩ Listeye geri al','ana')+`<button class="kucuk kir" data-ele="${i.id}">Havuza aktar / sil</button>`+(b.neden?`<div class="alt" style="text-align:right;max-width:180px">Neden: ${esc(b.neden)}</div>`:'');
       else s=dg(i.id,'Sepet','← Sepete')+`<button class="kucuk kir" data-hizli="${i.id}">Çıkar</button>`;
       const tp=TEP[i.id];const ek2=tp?[...(ek||[]),'Müşteri: '+({'Beğendim':'👍 Beğendi','Görmek istiyorum':'👀 Görmek istiyor','İlgilenmiyorum':'✕ İlgilenmiyor'}[tp.tepki]||'not bıraktı')+(tp.notu?' — '+tp.notu:'')]:ek;
-      const ek3a=(UI.asama==='Sepet'||UI.asama==='Öneri')&&konumu(i)?['📍 Haritada '+(ix+1)].concat(ek2||[]):ek2;const kul=/kirac/i.test(String((i.detaylar||{})['Kullanım Durumu']||''))?'Kiracılı':'';const asn=asansor(i);const ek3b=[...(ek3a||[]),...(kul?[kul]:[]),...(asn===true?['Asansörlü']:asn===false?['Asansörsüz']:[]),...(onOzet(i)?[onOzet(i)]:[])];const ek3=fotoOzet(i)?[...ek3b,fotoOzet(i)]:ek3b;
+      const ek3a=(UI.asama==='Sepet'||UI.asama==='Öneri')&&konumu(i)?['📍 Haritada '+(ix+1)].concat(ek2||[]):ek2;const kul=/kirac/i.test(String((i.detaylar||{})['Kullanım Durumu']||''))?'Kiracılı':'';const asn=asansor(i);const ek3b=[...(ek3a||[]),...(kul?[kul]:[]),...(asn===true?['Asansörlü']:asn===false?['Asansörsüz']:[]),...(cevreOzet(i)?[cevreOzet(i)]:[]),...(onOzet(i)?[onOzet(i)]:[])];const ek3=fotoOzet(i)?[...ek3b,fotoOzet(i)]:ek3b;
       return kart(i,`<div class="dugmeler">${s}</div>`,ek3);
     })()).join(''):`<div class="bos">${UI.asama==='Sepet'?'Sepet boş. Listeden “🛒 Sepete at” ile ekleyebilirsin.':UI.asama==='Öneri'?'Öneri listesi boş. Sepetten “⭐ Öneriye aktar” ile ekleyebilirsin.':UI.asama==='Elendi'?'Çıkarılan ilan yok.':'Henüz ilan yok.<br>Paylaşırken ya da ilan detayında “Müşteriye ata” ile ekleyebilirsin.'}</div>`}`;
   if($('#sepetHarita'))sepetHaritaCiz(l.map(x=>x.i));
   if($('#fotoTaraBtn'))$('#fotoTaraBtn').onclick=()=>fotoTara(l.map(x=>x.i));
   if($('#revyToplaBtn'))$('#revyToplaBtn').onclick=()=>revyTopla(l.map(x=>x.i));
   if($('#onTaramaBtn'))$('#onTaramaBtn').onclick=()=>onTarama(l.map(x=>x.i));
+  if($('#cevreBtn'))$('#cevreBtn').onclick=()=>cevreAnaliz(l.map(x=>x.i));
   $('#talepDuz').onclick=()=>talepForm(t);
   document.querySelectorAll('[data-df]').forEach(el=>el.onchange=()=>{const k=el.dataset.df;let v=el.value.trim();
     if(k==='f1'||k==='f2'){v=parseFloat(v.replace(/\./g,'').replace(',','.'))||0;if(v&&v<1000)v=Math.round(v*1e6);}
@@ -1176,6 +1177,66 @@ function onGrup(i){if(mustakil(i))return ['oto','müstakil / villa'];if(asansor(
   return ['onay','kat bilinmiyor'];}
 function onOzet(i){const e=onEt(i);if(!e)return '';if(e.hata)return '✨ ön tarama: '+e.hata;
   return '✨ '+'★'.repeat(e.puan||0)+'☆'.repeat(Math.max(0,5-(e.puan||0)))+' '+(e.gerekce||'')+(e.virane_suphesi?' · ⚠ virane şüphesi'+(e.virane_neden?': '+e.virane_neden:''):'');}
+// ÇEVRE (KONUM) ANALİZİ (14.12.2026): OpenStreetMap / Overpass — ücretsiz, yapay zekâsız.
+// En yakın yolun türü, köşe başı mı, park/yeşil alan ve deniz uzaklığı, çevredeki bina sıklığı; aynı noktaya çok ilan düşüyorsa konum "yaklaşık".
+const cevreEt=i=>(i.detaylar||{}).Cevre||null;
+const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+function mesafeM(a,b,c,d){const R=6371000,x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180),y=(c-a)*Math.PI/180;return Math.sqrt(x*x+y*y)*R;}
+function nktSeg(p,a,b){// metre cinsinden noktanın doğru parçasına uzaklığı (yerel düzlem)
+  const k=Math.cos(p.lat*Math.PI/180),X=v=>(v.lon-p.lon)*k*111320,Y=v=>(v.lat-p.lat)*110540;
+  const ax=X(a),ay=Y(a),bx=X(b),by=Y(b),dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(ax+t*dx,ay+t*dy);}
+function geoUz(p,g){if(!g||!g.length)return 1e9;let m=1e9;for(let k=0;k<g.length-1;k++)m=Math.min(m,nktSeg(p,g[k],g[k+1]));if(g.length===1)m=mesafeM(p.lat,p.lon,g[0].lat,g[0].lon);return m;}
+function icinde(p,g){let ic=false;for(let a=0,b=g.length-1;a<g.length;b=a++){const xi=g[a].lon,yi=g[a].lat,xj=g[b].lon,yj=g[b].lat;if(((yi>p.lat)!==(yj>p.lat))&&(p.lon<(xj-xi)*(p.lat-yi)/(yj-yi)+xi))ic=!ic;}return ic;}
+const YOL_SINIF={motorway:'Ana yol',trunk:'Ana yol',primary:'Ana cadde',secondary:'Cadde',tertiary:'Cadde',unclassified:'Sokak',residential:'Sokak',living_street:'Dar sokak',service:'Servis yolu',pedestrian:'Yaya yolu',footway:'Yaya yolu',steps:'Merdivenli yol'};
+async function cevreSorgu(lat,lon){
+  const q=`[out:json][timeout:25];
+way(around:45,${lat},${lon})[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|steps)$"]->.y;.y out tags geom;
+(way(around:250,${lat},${lon})[leisure~"^(park|garden|playground|pitch)$"];relation(around:250,${lat},${lon})[leisure=park];way(around:250,${lat},${lon})[landuse~"^(grass|recreation_ground|forest|meadow)$"];way(around:250,${lat},${lon})[place=square];way(around:250,${lat},${lon})[highway=pedestrian][area=yes];)->.g;.g out tags geom;
+way(around:1000,${lat},${lon})[natural=coastline];out geom;
+way(around:60,${lat},${lon})[building];out count;`;
+  let son;for(const u of OVP){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(r.status===429||r.status>=500){son='servis meşgul ('+r.status+')';continue;}if(!r.ok){son='HTTP '+r.status;continue;}return await r.json();}catch(e){son=e.message;}}
+  throw new Error(son||'Overpass yanıt vermedi');}
+function cevreHesap(j,lat,lon,yaklasik){const p={lat,lon},E=j.elements||[];
+  const yollar=E.filter(e=>e.type==='way'&&e.tags&&e.tags.highway&&!e.tags.area&&YOL_SINIF[e.tags.highway]).map(e=>({s:e.tags.highway,ad:e.tags.name||'',m:geoUz(p,e.geometry)})).sort((a,b)=>a.m-b.m);
+  const yesil=E.filter(e=>e.tags&&(e.tags.leisure||e.tags.landuse||e.tags.place==='square'||(e.tags.highway==='pedestrian'&&e.tags.area))).map(e=>{const g=e.geometry||((e.members||[]).flatMap(x=>x.geometry||[]));return {ad:e.tags.name||'',tur:e.tags.leisure||e.tags.landuse||'meydan',m:g.length>2&&icinde(p,g)?0:geoUz(p,g)};}).filter(x=>x.m<1e8).sort((a,b)=>a.m-b.m);
+  const kiyi=E.filter(e=>e.tags&&e.tags.natural==='coastline').map(e=>geoUz(p,e.geometry)).sort((a,b)=>a-b)[0];
+  const cnt=E.find(e=>e.type==='count');const bina=cnt?+(cnt.tags.ways||cnt.tags.total||0):null;
+  const y=yollar[0]||null;const adlar=new Set(yollar.filter(x=>x.m<=22&&x.ad&&!/footway|steps|service/.test(x.s)).map(x=>x.ad));const kose=adlar.size>=2;
+  const yg=yesil.find(x=>x.tur!=='pitch')||yesil[0]||null;
+  const yog=bina==null?null:bina>=30?'çok yoğun':bina>=15?'yoğun':bina>=6?'orta':'seyrek';
+  // konum puanı (1–5): 3'ten başlar, kurallar açık
+  let pu=3;const neden=[];
+  if(yg&&yg.m<=60){pu+=1;neden.push('yeşil alana yakın');}
+  if(kiyi!=null&&kiyi<=300){pu+=1;neden.push('denize yakın');}
+  if(kose){pu+=0.5;neden.push('köşe başı');}
+  if(y&&/^(living_street|service|footway|steps|pedestrian)$/.test(y.s)&&(bina||0)>=15){pu-=1;neden.push('dar/servis yolu + yoğun yapılaşma');}
+  else if(y&&/^(residential|unclassified)$/.test(y.s)&&(bina||0)>=30){pu-=1;neden.push('sokak + çok yoğun yapılaşma');}
+  if(y&&/^(motorway|trunk|primary)$/.test(y.s)&&y.m<=20){pu-=0.5;neden.push('ana cadde gürültüsü');}
+  pu=Math.max(1,Math.min(5,Math.round(pu*2)/2));
+  return {t:new Date().toISOString().slice(0,10),yol:y?YOL_SINIF[y.s]:'',yol_osm:y?y.s:'',yol_ad:y?y.ad:'',yol_m:y?Math.round(y.m):null,kose,
+    yesil_m:yg?Math.round(yg.m):null,yesil_ad:yg?yg.ad:'',deniz_m:kiyi!=null?Math.round(kiyi):null,bina60:bina,yogunluk:yog,yaklasik:!!yaklasik,puan:yaklasik?null:pu,neden};}
+function cevreOzet(i){const c=cevreEt(i);if(!c)return '';if(c.hata)return '📍 çevre: '+c.hata;
+  const p=[c.yol?(c.yol+(c.yol_ad?' ('+c.yol_ad+')':'')):'',c.kose?'köşe başı':'',c.yesil_m!=null?(c.yesil_m===0?'yeşil alan içinde':'yeşile '+c.yesil_m+' m'):'',c.deniz_m!=null&&c.deniz_m<=800?'denize '+c.deniz_m+' m':'',c.yogunluk?'yapılaşma '+c.yogunluk:''].filter(Boolean);
+  return '📍 '+(c.yaklasik?'konum yaklaşık · ':(c.puan!=null?'konum '+String(c.puan).replace('.',',')+'/5 · ':''))+p.join(' · ');}
+// aynı koordinata düşen ilan sayısı: 3+ ise iğne kaba konulmuş (mahalle merkezi vb.)
+function konumSayac(){const m=new Map();S.tum.forEach(i=>{const k=konumu(i);if(!k)return;const a=k[0].toFixed(4)+','+k[1].toFixed(4);m.set(a,(m.get(a)||0)+1);});return m;}
+async function cevreAnaliz(L){const say=konumSayac();const kon=L.filter(i=>konumu(i)),yok=L.length-kon.length;
+  katmanAc('Konum analizi',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
+    <p class="alt">Her ilanın konumunun çevresi OpenStreetMap haritasından okunur: en yakın yolun türü, köşe başı mı, yeşil alan ve deniz uzaklığı, 60 m içindeki bina sayısı. Ücretsiz, yapay zekâsız. İlan başına ~2 sn.</p>
+    ${yok?`<p style="color:#9a4b12">${yok} ilanın konumu yok; önce 🛰 Revy'den topla.</p>`:''}
+    <p><b>${kon.length}</b> konumlu ilan · ${kon.filter(cevreEt).length} tanesi analiz edilmiş</p>
+    <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="cvTekrar"> Analiz edilmişleri de yeniden yap</label>
+    <button class="btn" id="cvBasla">Başlat</button><div id="cvDurum" style="margin-top:10px;white-space:pre-line"></div></div>`);
+  $('#cvBasla').onclick=async()=>{const tek=$('#cvTekrar').checked;const is=kon.filter(i=>tek||!cevreEt(i)||cevreEt(i).hata);if(!is.length){$('#cvDurum').textContent='Yapılacak ilan yok.';return;}
+    $('#cvBasla').disabled=true;let ok=0;const H=[];
+    for(let k=0;k<is.length;k++){const i=is[k],c=konumu(i);$('#cvDurum').textContent=`${k+1}/${is.length} · ${i.oda||''} ${(i.konum||'').split(/[,/]/).pop().trim()}`;
+      const yak=(say.get(c[0].toFixed(4)+','+c[1].toFixed(4))||0)>=3;let sonuc;
+      try{sonuc=cevreHesap(await cevreSorgu(c[0],c[1]),c[0],c[1],yak);ok++;}catch(e){sonuc={hata:e.message,t:new Date().toISOString().slice(0,10)};H.push('#'+(i.ilan_no||i.id)+': '+e.message);}
+      try{await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:i.id,p_ek:{Cevre:sonuc}});i.detaylar=Object.assign({},i.detaylar||{},{Cevre:sonuc});}catch(e){H.push('#'+(i.ilan_no||i.id)+' kaydedilemedi: '+e.message);}
+      await new Promise(r=>setTimeout(r,1100));}
+    $('#cvDurum').textContent=`Bitti: ${ok} ilan${H.length?'\n\nSorunlar:\n'+H.slice(0,10).join('\n'):''}\n\nSırala → "Konum puanı" ile en iyi konumlar üste gelir.`;$('#cvBasla').disabled=false;try{ciz();}catch(e){}};}
 async function revyTopla(L){const hedef=L.filter(i=>i.ilan_no&&(!kapak(i)||!konumu(i)||asansorGerek(i)));
   if(!hedef.length){toast('Listedeki ilanların kapağı, konumu ve gereken asansör bilgisi tam.');return;}
   const asn=hedef.filter(asansorGerek).map(i=>i.id);

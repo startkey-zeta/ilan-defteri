@@ -1194,7 +1194,7 @@ function sunumAc(i,t,anah){
     <label class="alan">Metin<textarea id="snM" rows="11">${esc(v.metin||'')}</textarea></label>
     <label class="alan">Artılar <span class="alt">(her satıra bir madde)</span><textarea id="snO" rows="4">${esc((v.one_cikan||[]).join('\n'))}</textarea></label>
     <label class="alan">Dikkat edilmesi gerekenler <span class="alt">(müşteri görür · her satıra bir madde · boş bırakılabilir)</span><textarea id="snD" rows="3">${esc((v.dikkat||[]).join('\n'))}</textarea></label>
-    ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız sana):</b> ${esc(v.danisman_notu)}</div>`:''}
+    ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız sana):</b> ${esc((()=>{const d=v.danisman_notu;if(Array.isArray(d))return d.join(' ');try{const j=JSON.parse(d);return Array.isArray(j)?j.join(' '):d;}catch(e){return d;}})())}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
       <button class="kucuk" id="snKaydet">Kaydet (taslak)</button>
       <button class="kucuk ana" id="snOnay">✓ Onayla — müşteri linkinde görünsün</button>

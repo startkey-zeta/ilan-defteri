@@ -610,7 +610,7 @@ function dosyaCiz(){
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
     ${UI.asama==='Atananlar'&&l.length?`<div class="arac"><button class="kucuk" id="revyToplaBtn">🛰 Revy'den topla (${l.filter(x=>x.i.ilan_no&&(!kapak(x.i)||!konumu(x.i)||asansorGerek(x.i))).length})</button><button class="kucuk ana" id="cevreBtn">📍 Konum analizi</button><span class="alt" style="align-self:center">${l.filter(x=>(endeksEt(x.i)||{}).f).length} çevre m²'li · ${l.filter(x=>kapak(x.i)).length} kapaklı · ${l.filter(x=>konumu(x.i)).length} konumlu</span></div>`:''}
     ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><button class="kucuk ana" id="cevreBtn">📍 Konum analizi</button><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><button class="kucuk" id="fotoTaraBtn">🔍 Fotoğrafları tara</button><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
-    ${UI.asama==='Öneri'&&l.length?`<div class="arac"><button class="kucuk ana" id="sunumToplu">✍ Sunum metinlerini yaz</button><span class="alt" style="align-self:center">${l.filter(x=>sunumGecerli(x.i,t)).length}/${l.length} ilanın onaylı sunum metni var · onaylı metin müşteri linkinde ilan açıklamasının yerine geçer</span></div>`:''}
+    ${UI.asama==='Öneri'&&l.length?`<div class="arac"><button class="kucuk ana" id="sunumToplu">✍ Sunum metinlerini yaz</button><button class="kucuk" id="linkYonet">🔗 Linkte ne görünüyor?</button><span class="alt" style="align-self:center">${l.filter(x=>sunumGecerli(x.i,t)).length}/${l.length} ilanın onaylı sunum metni var · onaylı metin müşteri linkinde ilan açıklamasının yerine geçer</span></div>`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
       let s='';
@@ -629,6 +629,7 @@ function dosyaCiz(){
   if($('#onTaramaBtn'))$('#onTaramaBtn').onclick=()=>onTarama(l.map(x=>x.i));
   if($('#cevreBtn'))$('#cevreBtn').onclick=()=>cevreAnaliz(l.map(x=>x.i));
   if(UI.asama==='Öneri')window._sunListe=l.map(x=>x.i);
+  if($('#linkYonet'))$('#linkYonet').onclick=()=>linkYonet(l.map(x=>x.i),t);
   if($('#sunumToplu'))$('#sunumToplu').onclick=()=>sunumToplu(l.map(x=>x.i),t);
   document.querySelectorAll('[data-sunum]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=l.find(z=>z.i.id===+b.dataset.sunum);if(x)sunumAc(x.i,t);});
   $('#talepDuz').onclick=()=>talepForm(t);
@@ -1217,7 +1218,7 @@ function sunumAc(i,t,anah,mod){
       ${sunForm(S.yayin)}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snRevKaydet">Kaydet — linkte güncellensin</button><button class="kucuk" id="snVazgec">Vazgeç</button></div></div>`;}
   else{
     if(S.taslak)govde+=`<div class="blok" style="border:2px solid #e2b35c;border-radius:10px;padding:10px 12px"><b style="color:#9a4b12">Taslak — müşteri görmüyor</b>${sunMeta(S.taslak)}${sunForm(S.taslak)}
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snOnay">✓ Onayla — linke gönder</button><button class="kucuk" id="snKaydet">Taslağı kaydet</button><button class="kucuk kir" id="snTasSil">Taslağı kaldır</button></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snOnay">✓ Onayla — linke gönder</button><button class="kucuk" id="snKaydet">Taslağı kaydet</button><button class="kucuk kir" id="snTasSil">Taslağı at (linki etkilemez)</button></div>
       ${S.yayin?'<div class="alt" style="margin-top:6px">Onaylarsan şu an linkteki metnin yerine geçer; eski metin önceki sürümlere gider.</div>':''}</div>`;
     if(S.yayin)govde+=`<details class="blok" style="margin-top:12px"${S.taslak?'':' open'}><summary><b>🔗 Şu an ${esc(ad)}'in linkinde${anah==='g'?' (genel metin)':''}</b></summary>${sunMeta(S.yayin)}${sunGoster(S.yayin)}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snRevize">✏️ Revize et</button><button class="kucuk" id="snKaldir">Linkten kaldır</button></div></details>`;
@@ -1226,6 +1227,7 @@ function sunumAc(i,t,anah,mod){
       ${sunMeta(e)}${sunGoster(e)}<div style="display:flex;gap:6px;margin-top:6px"><button class="kucuk" data-gtas="${k}">Taslak olarak geri al</button><button class="kucuk kir" data-gsil="${k}">Sil</button></div></details>`).join('');
   katmanAc('Sunum metni · '+adi(i),`<div style="padding:16px;max-width:780px;margin:0 auto;line-height:1.5">
     <div class="arac">${sekme('g','Genel metin')}${sekme('t'+t.id,ad+' için özel')}</div>
+    ${linkDurumBar(i,t)}
     <div class="alt" style="margin:4px 0 10px">${esc(ad)}'in linkinde şu an: <b>${G?(G===sunumS(i,'g').yayin?'onaylı genel metin':'onaylı özel metin'):'ilanın kendi açıklaması'}</b>${anah==='g'?' · Genel metin, özel metni olmayan her müşteride kullanılır.':' · Özel metin yalnız '+esc(ad)+'\'in linkinde görünür ve genel metnin önüne geçer.'}</div>
     ${govde}
     ${revize?'':fdBolum(i)}
@@ -1253,6 +1255,8 @@ function sunumAc(i,t,anah,mod){
     S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});kay('Linkteki metin güncellendi');});
   on('#snKaldir',()=>{if(!confirm('Metin müşteri linkinden kaldırılsın mı? (önceki sürümlere taşınır; linkte '+(anah==='g'?'ilan açıklaması':'varsa genel metin, yoksa ilan açıklaması')+' görünür)'))return;sunGecmis(S,S.yayin,'linkten kaldırıldı');S.yayin=null;kay('Linkten kaldırıldı');});
   fdOlaylar(i,()=>sunumAc(i,t,anah));
+  if($('#ldKaldir'))$('#ldKaldir').onclick=async()=>{if(!confirm('Bu ilanın '+String(t.musteri||'müşteri').split(/\s+/)[0]+' linkindeki sunum metni ve fiyat değerlendirmesi kaldırılsın mı? (Silinmez; önceki sürümlere taşınır, istersen geri alırsın.)'))return;
+    try{await linktenKaldir(i,t);toast('Linkten kaldırıldı — linkte ilanın kendi açıklaması görünür');try{ciz();}catch(e){}sunumAc(i,t,anah);}catch(e){alert('Kaldırılamadı: '+e.message);}};
   on('#snANot',()=>{S.arastirma=$('#snA').value.trim();kay('Not kaydedildi');});
   document.querySelectorAll('[data-gtas]').forEach(b=>b.onclick=()=>{const e=S.gecmis[+b.dataset.gtas];if(S.taslak)sunGecmis(S,S.taslak,'yerine eski sürüm geri alındı');
     const c=Object.assign({},e);delete c.gecmis_t;delete c.gecmis_neden;delete c.gecmis_kim;c.durum='taslak';S.taslak=c;kay('Taslak olarak geri alındı');});
@@ -1282,6 +1286,28 @@ function fdOlaylar(i,yenile){const D=(i.detaylar||{}).FiyatDeg||{},Y=fiyatDeg(i)
   on('#fdKaydet',()=>kay(yap(!!D.onayli),'Kaydedildi'));
   on('#fdYeni',()=>{if(!Y)return;$('#fdM').value=Y.metin;const v=Object.assign({},D,{metin:Y.metin,oto:Y.metin,veri:Y.veri,onayli:false,t:new Date().toISOString(),kim:AY.kim});kay(v,'Formülden yeniden oluşturuldu (onay gerekli)');});
   on('#fdKaldir',()=>kay(Object.assign({},D,{onayli:false}),'Linkten kaldırıldı'));}
+
+// LİNKTE NE GÖRÜNÜYOR (15.12.2026): ilan başına linkteki metinlerin durumu ve tek tuşla kaldırma
+function linkDurum(i,t){const o=sunumS(i,'t'+t.id).yayin,g=sunumS(i,'g').yayin,fd=((i.detaylar||{}).FiyatDeg||{}).onayli;
+  return {metin:o?'müşteriye özel metin':g?'genel metin':'',fiyat:!!fd,bos:!o&&!g&&!fd};}
+function linkDurumBar(i,t){const d=linkDurum(i,t),ad=esc(String(t.musteri||'Müşteri').split(/\s+/)[0]);
+  if(d.bos)return `<div style="background:#eef5f1;border:1px solid #cfe0d8;border-radius:8px;padding:8px 10px;margin:6px 0">🔗 ${ad}'in linkinde bu ilan için <b>yalnız ilanın kendi açıklaması</b> görünüyor (yapay zekâ metni ve fiyat değerlendirmesi yok).</div>`;
+  return `<div style="background:#fdf1e6;border:1px solid #f0c9a3;border-radius:8px;padding:8px 10px;margin:6px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <span style="flex:1">🔗 ${ad}'in linkinde bu ilan için şu an: <b>${[d.metin,d.fiyat?'fiyat değerlendirmesi':''].filter(Boolean).join(' + ')}</b></span>
+    <button class="kucuk kir" id="ldKaldir">Hepsini linkten kaldır</button></div>`;}
+async function linktenKaldir(i,t){
+  for(const a of ['t'+t.id,'g']){const S=sunumS(i,a);if(S.yayin){sunGecmis(S,S.yayin,'linkten kaldırıldı');S.yayin=null;await sunumYazKaydet(i,a,S);}}
+  const D=(i.detaylar||{}).FiyatDeg;if(D&&D.onayli){const v=Object.assign({},D,{onayli:false});await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:i.id,p_ek:{FiyatDeg:v}});i.detaylar=Object.assign({},i.detaylar||{},{FiyatDeg:v});}}
+function linkYonet(L,t){const ad=esc(String(t.musteri||'Müşteri').split(/\s+/)[0]);
+  const satir=i=>{const d=linkDurum(i,t);return `<tr><td style="padding:6px 4px">${esc(adi(i))}</td><td>${d.metin?'✍ '+d.metin:'<span class="alt">ilan açıklaması</span>'}</td><td>${d.fiyat?'💰 var':'<span class="alt">yok</span>'}</td><td>${d.bos?'':`<button class="kucuk kir" data-lk="${i.id}">Linkten kaldır</button>`}</td></tr>`;};
+  const ciz2=()=>{katmanAc('Linkte ne görünüyor · '+ad,`<div style="padding:16px;max-width:820px;margin:0 auto;line-height:1.5">
+    <p class="alt">${ad}'in linkinde her ilanın altında ne göründüğü. “Linkten kaldır” metinleri <b>silmez</b>; önceki sürümlere taşır (✍ Sunum metni penceresinden geri alınabilir). Kaldırılan ilanda linkte ilanın kendi açıklaması görünür.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left"><th>İlan</th><th>Metin</th><th>Fiyat değerlendirmesi</th><th></th></tr></thead><tbody>${L.map(satir).join('')}</tbody></table>
+    ${L.some(i=>!linkDurum(i,t).bos)?'<button class="btn" id="lkHepsi" style="margin-top:12px;background:#b3412e">Tüm ilanlarda linkten kaldır</button>':'<p style="margin-top:12px"><b>Bu linkte yapay zekâ metni ya da fiyat değerlendirmesi yok.</b></p>'}<div id="lkDurum" class="alt" style="margin-top:8px"></div></div>`);
+    document.querySelectorAll('[data-lk]').forEach(b=>b.onclick=async()=>{const i=L.find(x=>x.id===+b.dataset.lk);b.disabled=true;try{await linktenKaldir(i,t);toast('Kaldırıldı');ciz2();try{ciz();}catch(e){}}catch(e){alert('Kaldırılamadı: '+e.message);b.disabled=false;}});
+    if($('#lkHepsi'))$('#lkHepsi').onclick=async()=>{if(!confirm('Tüm ilanlarda '+ad+' linkindeki sunum metinleri ve fiyat değerlendirmeleri kaldırılsın mı? (Silinmez, önceki sürümlere taşınır.)'))return;
+      $('#lkHepsi').disabled=true;for(const i of L){try{$('#lkDurum').textContent=adi(i);await linktenKaldir(i,t);}catch(e){alert(adi(i)+': '+e.message);}}toast('Hepsi linkten kaldırıldı');ciz2();try{ciz();}catch(e){}};};
+  ciz2();}
 function sunumToplu(L,t){const ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
   katmanAc('Sunum metinlerini yaz',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
     <p class="alt">Öneri listesindeki her ev için yapay zekâ, alıcı adına bir danışman değerlendirmesi <b>taslağı</b> yazar. Evler sırayla yazılır; her metne öncekilerin girişi de verilir ki aynı kalıp tekrarlanmasın. Linkteki onaylı metinler değişmez; taslakları her evde <b>✍ Sunum metni</b> ile okuyup onaylarsınız. Araştırma notlarınız da kullanılır.</p>

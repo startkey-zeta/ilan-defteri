@@ -1166,79 +1166,113 @@ async function fotoTara(L){const kalan=L.filter(i=>(i.fotolar||[]).length);
       catch(e){H.push('Bağlantı kurulamadı ('+e.message+'): Supabase\'deki foto-tara fonksiyonuna ulaşılamıyor. Tarama durduruldu.');dur=true;}}
     $('#ftDurum').textContent=`Bitti: ${ok} tarama · $${usd.toFixed(4)}${H.length?'\n\nSorunlar:\n'+H.join('\n'):''}`;$('#ftBasla').disabled=false;
     try{await yukle();ciz();const K=S.tum.filter(i=>kalan.some(k=>k.id===i.id));kalan.splice(0,kalan.length,...K);const y=$('#ftSay');if(y)y.textContent=kalan.length+' ilanın fotoğrafı var · '+kalan.filter(i=>fotoEt(i)).length+' tanesi taranmış';}catch(e){}};}
-// SUNUM METNİ (15.12.2026): öneri listesi → yapay zekâ taslağı (tüm fotoğraflar + bilgi + çevre + açıklama) → Meltem/Sinan düzeltir → onaylı metin müşteri linkinde
-// detaylar.Sunum.g = genel, detaylar.Sunum.t<talep id> = o müşteriye özel. Link: özel onaylı > genel onaylı > ilanın kendi açıklaması.
-const sunumV=(i,a)=>((i.detaylar||{}).Sunum||{})[a]||null;
-const sunumGecerli=(i,t)=>{const o=sunumV(i,'t'+t.id),g=sunumV(i,'g');return o&&o.durum==='onayli'?o:g&&g.durum==='onayli'?g:null;};
-function sunumRozet(i,t){const o=sunumV(i,'t'+t.id),g=sunumV(i,'g'),G=sunumGecerli(i,t);
-  if(G)return '✍ Sunum onaylı ✓ ('+(G===o?'müşteriye özel':'genel')+')'+((o&&o.durum!=='onayli')||(g&&g.durum!=='onayli'&&G!==g)?' · bekleyen taslak var':'');
-  if(o||g)return '✍ Sunum taslağı hazır · onay bekliyor';return '✍ Sunum metni yok (linkte ilan açıklaması görünür)';}
-const SUN_SAAT=v=>{try{return new Date(v).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
+// SUNUM METNİ (15.12.2026): öneri listesi → yapay zekâ taslağı → Meltem/Sinan düzeltir → onaylı metin müşteri linkinde
+// detaylar.Sunum.<g | t<talep>> = {yayin (linkteki son onaylı metin), taslak, gecmis[] (önceki sürümler, en yeni başta), arastirma (bizim notumuz)}
+const SNORM=o=>{if(!o)return {yayin:null,taslak:null,gecmis:[],arastirma:''};
+  if(o.metin!==undefined&&!('yayin' in o)&&!('taslak' in o))return o.durum==='onayli'?{yayin:o,taslak:null,gecmis:[],arastirma:o.arastirma||''}:{yayin:null,taslak:o,gecmis:[],arastirma:o.arastirma||''};
+  return {yayin:o.yayin||null,taslak:o.taslak||null,gecmis:Array.isArray(o.gecmis)?o.gecmis:[],arastirma:o.arastirma||''};};
+const sunumS=(i,a)=>SNORM(((i.detaylar||{}).Sunum||{})[a]);
+const sunumV=(i,a)=>{const S=sunumS(i,a);return S.taslak||S.yayin;};
+const sunumGecerli=(i,t)=>sunumS(i,'t'+t.id).yayin||sunumS(i,'g').yayin||null;
+function sunumRozet(i,t){const o=sunumS(i,'t'+t.id),g=sunumS(i,'g'),G=sunumGecerli(i,t),tas=o.taslak||g.taslak;
+  if(G)return '✍ Sunum linkte ✓ ('+(G===o.yayin?'müşteriye özel':'genel')+')'+(tas?' · yeni taslak onay bekliyor':'');
+  if(tas)return '✍ Sunum taslağı hazır · onay bekliyor';return '✍ Sunum metni yok (linkte ilan açıklaması görünür)';}
+const SUN_SAAT=v=>{try{return v?new Date(v).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';}catch(e){return '';}};
+const SUN_NOT=d=>{if(!d)return '';if(Array.isArray(d))return d.join(' ');try{const j=JSON.parse(d);return Array.isArray(j)?j.join(' '):d;}catch(e){return d;}};
+const SUN_GIRIS=m=>String(m||'').replace(/\s+/g,' ').trim().split(/(?<=[.!?])\s+/).slice(0,2).join(' ');
+function sunGecmis(S,e,neden){if(!e||!e.metin)return;S.gecmis=[Object.assign({},e,{gecmis_t:new Date().toISOString(),gecmis_neden:neden,gecmis_kim:AY.kim})].concat(S.gecmis||[]).slice(0,25);}
+async function sunumYazKaydet(i,a,S){const bos=!S.yayin&&!S.taslak&&!(S.gecmis||[]).length&&!S.arastirma;
+  await rpc('sunum_kaydet',{p_anahtar:AY.k,p_id:i.id,p_anah:a,p_deger:bos?null:S,p_maliyet:false});
+  i.detaylar=Object.assign({},i.detaylar||{});const T=Object.assign({},i.detaylar.Sunum||{});if(bos)delete T[a];else T[a]=S;i.detaylar.Sunum=T;}
 async function sunumAI(i,anah,t,model,not,arastirma){
+  const L=(window._sunListe||[]).filter(x=>x.id!==i.id);
   const r=await fetch('https://isbfyzofapgktjogbrsm.supabase.co/functions/v1/foto-tara',{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},
     body:JSON.stringify({anahtar:AY.k,id:i.id,model,mod:'sunum',talep:anah==='g'?null:t.id,not:not||'',arastirma:arastirma||'',
-      diger:(window._sunListe||[]).filter(x=>x.id!==i.id).slice(0,8).map(x=>({baslik:x.baslik,oda:x.oda,m2:+x.m2||null,yas:(x.detaylar||{})['Bina Yaşı']||'',kat:x.kat,fiyat:+x.fiyat||null,konum:String(x.konum||'').replace(/^\s*İzmir\s*[,/]\s*/,'')}))})});
+      diger:L.slice(0,8).map(x=>({baslik:x.baslik,oda:x.oda,m2:+x.m2||null,yas:(x.detaylar||{})['Bina Yaşı']||'',kat:x.kat,fiyat:+x.fiyat||null,konum:String(x.konum||'').replace(/^\s*İzmir\s*[,/]\s*/,'')})),
+      onceki:L.map(x=>SUN_GIRIS((sunumV(x,anah)||{}).metin)).filter(Boolean).slice(0,8)})});
   const j=await r.json().catch(()=>({hata:'yanıt yok ('+r.status+')'}));
-  if(j.hata)throw new Error(j.hata+(/sunum_aday|sunum_kaydet/.test(j.hata)?' (23_sunum_metni.sql çalıştırıldı mı?)':''));
-  i.detaylar=Object.assign({},i.detaylar||{});i.detaylar.Sunum=Object.assign({},i.detaylar.Sunum||{},{[anah]:j});return j;}
-async function sunumKaydet(i,anah,deger){
-  await rpc('sunum_kaydet',{p_anahtar:AY.k,p_id:i.id,p_anah:anah,p_deger:deger,p_maliyet:false});
-  i.detaylar=Object.assign({},i.detaylar||{});const S2=Object.assign({},i.detaylar.Sunum||{});if(deger)S2[anah]=deger;else delete S2[anah];i.detaylar.Sunum=S2;}
-function sunumAc(i,t,anah){
-  anah=anah||UI.sunAnah||'g';if(anah!=='g')anah='t'+t.id;UI.sunAnah=anah==='g'?'g':'t';
-  const v=sunumV(i,anah)||{},G=sunumGecerli(i,t),ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
-  const sekme=(a,y)=>`<button class="cip${anah===a?' on':''}" data-suntab="${a}" style="${anah===a?'background:var(--ana);color:#fff;border-color:var(--ana)':''}">${y}${sunumV(i,a)?(sunumV(i,a).durum==='onayli'?' ✓':' · taslak'):''}</button>`;
-  katmanAc('Sunum metni · '+adi(i),`<div style="padding:16px;max-width:760px;margin:0 auto;line-height:1.5">
-    <div class="arac">${sekme('g','Genel metin')}${sekme('t'+t.id,ad+' için özel')}</div>
-    <div class="alt" style="margin:4px 0 10px">${ad}'in linkinde şu an: <b>${G?(G===sunumV(i,'g')?'onaylı genel metin':'onaylı özel metin'):'ilanın kendi açıklaması'}</b>${anah==='g'?' · Genel metin bu ilanı gönderdiğin her müşteride kullanılır (özel metni olmayanlarda).':' · Özel metin yalnız '+esc(ad)+'\'in linkinde görünür ve genel metnin önüne geçer.'}</div>
-    ${v.metin?`<div class="alt">${v.durum==='onayli'?'<b style="color:#1f7a5c">✓ Onaylı</b>':'<b style="color:#9a4b12">Taslak — müşteri görmüyor</b>'} · yazan: ${esc(v.yazan||'')}${v.model?' ('+esc(v.model)+', '+(v.foto_n||0)+' fotoğraf, $'+(v.usd||0)+')':''} · ${esc(SUN_SAAT(v.t))}${v.duzelten?' · son düzelten: '+esc(v.duzelten)+' '+esc(SUN_SAAT(v.duzenleme)):''}</div>
-    <label class="alan">Başlık<input id="snB" value="${esc(v.baslik||'')}"></label>
-    <label class="alan">Metin<textarea id="snM" rows="11">${esc(v.metin||'')}</textarea></label>
+  if(j.hata)throw new Error(j.hata+(/sunum_aday|sunum_taslak_ekle/.test(j.hata)?' (25_sunum_surumler.sql çalıştırıldı mı?)':''));
+  // sunucuyla aynı birleştirme: eski taslak geçmişe, yayın korunur
+  const S=sunumS(i,anah);if(S.taslak)sunGecmis(S,S.taslak,'yeni taslak yazıldı');S.taslak=j;if(arastirma)S.arastirma=arastirma;
+  i.detaylar=Object.assign({},i.detaylar||{});i.detaylar.Sunum=Object.assign({},i.detaylar.Sunum||{},{[anah]:S});return j;}
+function sunGoster(v){if(!v)return '';const L=(b,a)=>a&&a.length?`<b>${b}</b><ul style="margin:4px 0 8px">${a.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>`:'';
+  return `<div style="background:#f6f8f7;border-left:3px solid var(--ana);border-radius:8px;padding:10px 12px">${v.baslik?'<b style="font-size:15px">'+esc(v.baslik)+'</b>':''}
+    <div style="white-space:pre-line;margin:6px 0">${esc(v.metin||'')}</div>${L('Neden seçtik',v.one_cikan)}${L('Dikkat edilmesi ve değerlendirilmesi gerekenler',v.dikkat)}
+    ${v.fiyat?'<b>Fiyat değerlendirmesi</b><div style="white-space:pre-line;margin:4px 0">'+esc(v.fiyat)+'</div>':''}</div>`;}
+function sunMeta(v){if(!v)return '';return `<div class="alt" style="margin:4px 0">yazan: ${esc(v.yazan||'')}${v.model?' ('+esc(v.model)+', '+(v.foto_n||0)+' fotoğraf, $'+(v.usd||0)+')':''} · ${esc(SUN_SAAT(v.t))}${v.duzelten?' · son düzelten: '+esc(v.duzelten)+' '+esc(SUN_SAAT(v.duzenleme)):''}${v.onaylayan?' · onaylayan: '+esc(v.onaylayan)+' '+esc(SUN_SAAT(v.onay_t)):''}</div>`;}
+function sunForm(v){v=v||{};return `<label class="alan">Başlık<input id="snB" value="${esc(v.baslik||'')}"></label>
+    <label class="alan">Metin<textarea id="snM" rows="10">${esc(v.metin||'')}</textarea></label>
     <label class="alan">Neden seçtik — özet maddeler <span class="alt">(her satıra bir madde)</span><textarea id="snO" rows="4">${esc((v.one_cikan||[]).join('\n'))}</textarea></label>
-    <label class="alan">Dikkat edilmesi ve değerlendirilmesi gerekenler <span class="alt">(müşteri görür · her satıra bir madde · boş bırakılabilir)</span><textarea id="snD" rows="3">${esc((v.dikkat||[]).join('\n'))}</textarea></label>
-    <label class="alan">Fiyat değerlendirmesi <span class="alt">(müşteri görür · boş bırakılırsa linkte görünmez)</span><textarea id="snF" rows="5">${esc(v.fiyat||'')}</textarea></label>
-    ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız sana):</b> ${esc((()=>{const d=v.danisman_notu;if(Array.isArray(d))return d.join(' ');try{const j=JSON.parse(d);return Array.isArray(j)?j.join(' '):d;}catch(e){return d;}})())}</div>`:''}
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-      <button class="kucuk" id="snKaydet">Kaydet (taslak)</button>
-      <button class="kucuk ana" id="snOnay">✓ Onayla — müşteri linkinde görünsün</button>
-      ${v.durum==='onayli'?'<button class="kucuk" id="snOnayKaldir">Onayı kaldır</button>':''}
-      ${v.metin?'<button class="kucuk kir" id="snSil">Sil</button>':''}</div>`:`<p class="alt">Bu ${anah==='g'?'genel':'özel'} metin henüz yazılmadı.</p>`}
-    <label class="alan" style="margin-top:14px">Bu ilan için araştırdıklarım <span class="alt">(yalnız sen görürsün · yapay zekâ bunları doğrulanmış bilgi sayar ve metinde öne çıkarır · ör. okula 300 m, aidat 2.500 TL, ilan sahibi 30 gün içinde teslim diyor)</span><textarea id="snA" rows="3">${esc(v.arastirma||'')}</textarea></label>
-    <details class="blok" style="margin:14px 0"${v.metin?'':' open'}><summary><b>✍ Yapay zekâ ile ${v.metin?'yeniden ':''}yaz</b></summary>
-      <p class="alt">İlanın <b>tüm fotoğrafları</b> (en çok 40), ilan bilgileri, konum analizi ve ilan açıklaması okunur; alıcı adına ${anah==='g'?'genel bir danışman değerlendirmesi':esc(ad)+'\'in kriterlerine göre özel bir değerlendirme'} yazılır (satış ilanı dili değil). Olumsuzluklar yumuşak dille “dikkat” maddelerine yazılır; fiyat çevresine göre belirgin uygun ya da yüksekse söylenir.${v.metin?' <b>Mevcut metnin yerine geçer</b> ve onay kalkar.':''}</p>
+    <label class="alan">Dikkat edilmesi ve değerlendirilmesi gerekenler <span class="alt">(müşteri görür · her satıra bir · "teyit edeceğiz" gibi sözler sizi bağlar, yapmayacağınızı silin)</span><textarea id="snD" rows="3">${esc((v.dikkat||[]).join('\n'))}</textarea></label>
+    <label class="alan">Fiyat değerlendirmesi <span class="alt">(müşteri görür · boşsa linkte görünmez)</span><textarea id="snF" rows="5">${esc(v.fiyat||'')}</textarea></label>
+    ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız size):</b> ${esc(SUN_NOT(v.danisman_notu))}</div>`:''}`;}
+function sunumAc(i,t,anah,mod){
+  anah=anah||(UI.sunAnah==='g'?'g':'t'+t.id);if(anah!=='g')anah='t'+t.id;UI.sunAnah=anah==='g'?'g':'t';
+  const S=sunumS(i,anah),G=sunumGecerli(i,t),ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
+  const durumYaz=x=>{const Y=sunumS(i,x);return Y.yayin?' ✓':Y.taslak?' · taslak':'';};
+  const sekme=(a,y)=>`<button class="cip${anah===a?' on':''}" data-suntab="${a}" style="${anah===a?'background:var(--ana);color:#fff;border-color:var(--ana)':''}">${y}${durumYaz(a)}</button>`;
+  const revize=mod==='revize'&&S.yayin;
+  let govde='';
+  if(revize){govde=`<div class="blok" style="border:2px solid var(--ana);border-radius:10px;padding:10px 12px"><b>✏️ Linkteki metni revize ediyorsun</b> <span class="alt">— kaydedince ${esc(ad)}'in linkinde hemen güncellenir; eski hali önceki sürümlere gider.</span>
+      ${sunForm(S.yayin)}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snRevKaydet">Kaydet — linkte güncellensin</button><button class="kucuk" id="snVazgec">Vazgeç</button></div></div>`;}
+  else{
+    if(S.taslak)govde+=`<div class="blok" style="border:2px solid #e2b35c;border-radius:10px;padding:10px 12px"><b style="color:#9a4b12">Taslak — müşteri görmüyor</b>${sunMeta(S.taslak)}${sunForm(S.taslak)}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snOnay">✓ Onayla — linke gönder</button><button class="kucuk" id="snKaydet">Taslağı kaydet</button><button class="kucuk kir" id="snTasSil">Taslağı kaldır</button></div>
+      ${S.yayin?'<div class="alt" style="margin-top:6px">Onaylarsan şu an linkteki metnin yerine geçer; eski metin önceki sürümlere gider.</div>':''}</div>`;
+    if(S.yayin)govde+=`<details class="blok" style="margin-top:12px"${S.taslak?'':' open'}><summary><b>🔗 Şu an ${esc(ad)}'in linkinde${anah==='g'?' (genel metin)':''}</b></summary>${sunMeta(S.yayin)}${sunGoster(S.yayin)}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snRevize">✏️ Revize et</button><button class="kucuk" id="snKaldir">Linkten kaldır</button></div></details>`;
+    if(!S.yayin&&!S.taslak)govde+=`<p class="alt">Bu ${anah==='g'?'genel':'özel'} metin henüz yazılmadı.</p>`;}
+  const gec=(S.gecmis||[]).map((e,k)=>`<details style="border-top:1px solid var(--cizgi,#e3e8e6);padding:6px 0"><summary class="alt">${esc(SUN_SAAT(e.gecmis_t))} · ${esc(e.gecmis_neden||'')}${e.gecmis_kim?' ('+esc(e.gecmis_kim)+')':''} · ${esc((e.baslik||SUN_GIRIS(e.metin)).slice(0,70))}</summary>
+      ${sunMeta(e)}${sunGoster(e)}<div style="display:flex;gap:6px;margin-top:6px"><button class="kucuk" data-gtas="${k}">Taslak olarak geri al</button><button class="kucuk kir" data-gsil="${k}">Sil</button></div></details>`).join('');
+  katmanAc('Sunum metni · '+adi(i),`<div style="padding:16px;max-width:780px;margin:0 auto;line-height:1.5">
+    <div class="arac">${sekme('g','Genel metin')}${sekme('t'+t.id,ad+' için özel')}</div>
+    <div class="alt" style="margin:4px 0 10px">${esc(ad)}'in linkinde şu an: <b>${G?(G===sunumS(i,'g').yayin?'onaylı genel metin':'onaylı özel metin'):'ilanın kendi açıklaması'}</b>${anah==='g'?' · Genel metin, özel metni olmayan her müşteride kullanılır.':' · Özel metin yalnız '+esc(ad)+'\'in linkinde görünür ve genel metnin önüne geçer.'}</div>
+    ${govde}
+    ${revize?'':`<label class="alan" style="margin-top:14px">Bu ilan için araştırdıklarımız <span class="alt">(yalnız siz görürsünüz · yapay zekâ doğrulanmış bilgi sayar · ör. okula 300 m, aidat 2.500 TL, havuz site ortak)</span><textarea id="snA" rows="3">${esc(S.arastirma||'')}</textarea></label><button class="kucuk" id="snANot">Notu kaydet</button>
+    <details class="blok" style="margin:14px 0"${S.yayin||S.taslak?'':' open'}><summary><b>✍ Yapay zekâ ile ${S.yayin||S.taslak?'yeni taslak ':''}yaz</b></summary>
+      <p class="alt">Tüm fotoğraflar (en çok 40), ilan bilgileri, konum analizi, piyasa verisi, ilan açıklaması${anah==='g'?'':', '+esc(ad)+'\'in kriterleri'} ve araştırma notunuz okunur; listedeki diğer evlerin metinleri de verilir ki aynı kalıp tekrarlanmasın. Yeni metin <b>taslak</b> olarak gelir; linkteki metin siz onaylayana kadar değişmez.</p>
       <label class="alan">Model<select id="snModel"><option value="sonnet">Sonnet 5.5 — önerilen (~5–12 cent / ilan)</option><option value="haiku">Haiku 5.5 — ucuz, daha sade dil (~1 cent)</option></select></label>
-      <label class="alan">Ek talimat <span class="alt">(isteğe bağlı)</span><input id="snNot" placeholder="ör. daha kısa yaz · bahçeyi öne çıkar · çocuklu aileye hitap et" value="${esc(v.ek_talimat||'')}"></label>
-      <button class="btn" id="snYaz" style="margin-top:8px">${v.metin?'Yeniden yaz':'Yaz'}</button><div id="snDurum" class="alt" style="margin-top:6px"></div></details>
-    ${G?`<details class="blok"><summary><b>Müşteri linkinde nasıl görünür</b></summary><div style="margin-top:8px"><b>${esc(G.baslik||'')}</b><div style="white-space:pre-line;margin:6px 0">${esc(G.metin||'')}</div>${(G.one_cikan||[]).length?'<b>Neden seçtik</b><ul>'+G.one_cikan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}${(G.dikkat||[]).length?'<b>Dikkat edilmesi ve değerlendirilmesi gerekenler</b><ul>'+G.dikkat.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}${G.fiyat?'<b>Fiyat değerlendirmesi</b><div style="white-space:pre-line">'+esc(G.fiyat)+'</div>':''}</div></details>`:''}
+      <label class="alan">Ek talimat <span class="alt">(isteğe bağlı)</span><input id="snNot" placeholder="ör. daha kısa yaz · bahçeyi öne çıkar"></label>
+      <button class="btn" id="snYaz" style="margin-top:8px">Yaz</button><div id="snDurum" class="alt" style="margin-top:6px"></div></details>`}
+    ${gec?`<details class="blok" style="margin-top:10px"><summary><b>🕘 Önceki sürümler (${S.gecmis.length})</b> <span class="alt">— tıklayınca açılır</span></summary>${gec}</details>`:''}
   </div>`);
-  const yenile=()=>{try{ciz();}catch(e){}sunumAc(i,t,anah);};
+  const yenile=m=>{try{ciz();}catch(e){}sunumAc(i,t,anah,m);};
+  const kay=async(msg,m)=>{try{await sunumYazKaydet(i,anah,S);toast(msg);yenile(m);}catch(e){alert('Kaydedilemedi: '+e.message+' (25_sunum_surumler.sql çalıştırıldı mı?)');}};
+  const satir=id=>$(id).value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean);
+  const oku=base=>Object.assign({},base||{},{baslik:$('#snB').value.trim(),metin:$('#snM').value.trim(),one_cikan:satir('#snO'),dikkat:satir('#snD'),fiyat:$('#snF').value.trim(),duzelten:AY.kim,duzenleme:new Date().toISOString()});
   document.querySelectorAll('[data-suntab]').forEach(b=>b.onclick=()=>sunumAc(i,t,b.dataset.suntab));
-  const oku=durum=>Object.assign({},v,{baslik:$('#snB').value.trim(),metin:$('#snM').value.trim(),fiyat:$('#snF').value.trim(),arastirma:$('#snA').value.trim(),one_cikan:$('#snO').value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean),dikkat:$('#snD').value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean),
-    durum,duzelten:AY.kim,duzenleme:new Date().toISOString(),...(durum==='onayli'?{onaylayan:AY.kim}:{})});
-  const kay=async(d,msg)=>{try{await sunumKaydet(i,anah,d);toast(msg);yenile();}catch(e){alert('Kaydedilemedi: '+e.message+' (23_sunum_metni.sql çalıştırıldı mı?)');}};
-  if($('#snKaydet'))$('#snKaydet').onclick=()=>kay(oku(v.durum==='onayli'?'onayli':'taslak'),'Kaydedildi');
-  if($('#snOnay'))$('#snOnay').onclick=()=>{const d=oku('onayli');if(!d.metin)return alert('Metin boş.');kay(d,'Onaylandı — müşteri linkinde görünür');};
-  if($('#snOnayKaldir'))$('#snOnayKaldir').onclick=()=>kay(oku('taslak'),'Onay kaldırıldı');
-  if($('#snSil'))$('#snSil').onclick=()=>{if(confirm('Bu sunum metni silinsin mi?'))kay(null,'Silindi');};
-  $('#snYaz').onclick=async()=>{if(v.metin&&!confirm('Mevcut metin yapay zekânın yeni taslağıyla değişecek. Devam edilsin mi?'))return;
-    $('#snYaz').disabled=true;$('#snDurum').textContent='Fotoğraflar okunuyor ve metin yazılıyor… (20–60 sn)';
-    try{const j=await sunumAI(i,anah,t,$('#snModel').value,$('#snNot').value.trim(),$('#snA').value.trim());toast('Taslak hazır · $'+(j.usd||0));yenile();}
-    catch(e){$('#snDurum').textContent='Yazılamadı: '+e.message;$('#snYaz').disabled=false;}};}
+  const on=(id,f)=>{if($(id))$(id).onclick=f;};
+  on('#snKaydet',()=>{S.taslak=oku(S.taslak);kay('Taslak kaydedildi');});
+  on('#snOnay',()=>{const d=oku(S.taslak);if(!d.metin)return alert('Metin boş.');if(S.yayin)sunGecmis(S,S.yayin,'yerine yenisi onaylandı');
+    S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});S.taslak=null;kay('Onaylandı — linkte görünür');});
+  on('#snTasSil',()=>{if(!confirm('Taslak kaldırılsın mı? (önceki sürümlere taşınır)'))return;sunGecmis(S,S.taslak,'taslak kaldırıldı');S.taslak=null;kay('Taslak kaldırıldı');});
+  on('#snRevize',()=>sunumAc(i,t,anah,'revize'));
+  on('#snVazgec',()=>sunumAc(i,t,anah));
+  on('#snRevKaydet',()=>{const d=oku(S.yayin);if(!d.metin)return alert('Metin boş.');sunGecmis(S,S.yayin,'revize edildi (eski hali)');
+    S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});kay('Linkteki metin güncellendi');});
+  on('#snKaldir',()=>{if(!confirm('Metin müşteri linkinden kaldırılsın mı? (önceki sürümlere taşınır; linkte '+(anah==='g'?'ilan açıklaması':'varsa genel metin, yoksa ilan açıklaması')+' görünür)'))return;sunGecmis(S,S.yayin,'linkten kaldırıldı');S.yayin=null;kay('Linkten kaldırıldı');});
+  on('#snANot',()=>{S.arastirma=$('#snA').value.trim();kay('Not kaydedildi');});
+  document.querySelectorAll('[data-gtas]').forEach(b=>b.onclick=()=>{const e=S.gecmis[+b.dataset.gtas];if(S.taslak)sunGecmis(S,S.taslak,'yerine eski sürüm geri alındı');
+    const c=Object.assign({},e);delete c.gecmis_t;delete c.gecmis_neden;delete c.gecmis_kim;c.durum='taslak';S.taslak=c;kay('Taslak olarak geri alındı');});
+  document.querySelectorAll('[data-gsil]').forEach(b=>b.onclick=()=>{if(!confirm('Bu eski sürüm kalıcı olarak silinsin mi?'))return;S.gecmis.splice(+b.dataset.gsil,1);kay('Silindi');});
+  on('#snYaz',async()=>{$('#snYaz').disabled=true;$('#snDurum').textContent='Fotoğraflar okunuyor ve metin yazılıyor… (20–60 sn)';
+    try{const not=$('#snA').value.trim();const j=await sunumAI(i,anah,t,$('#snModel').value,$('#snNot').value.trim(),not);toast('Taslak hazır · $'+(j.usd||0));yenile();}
+    catch(e){$('#snDurum').textContent='Yazılamadı: '+e.message;$('#snYaz').disabled=false;}});}
 function sunumToplu(L,t){const ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
   katmanAc('Sunum metinlerini yaz',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
-    <p class="alt">Öneri listesindeki her ilan için yapay zekâ, alıcı adına bir danışman değerlendirmesi taslağı yazar (neden seçtik, ev nasıl, nelere dikkat). Her ilanın <b>tüm fotoğrafları</b> (en çok 40) okunur. Taslaklar müşteriye gitmez; her ilanda <b>✍ Sunum metni</b> ile okuyup düzeltip onaylarsın. İlanlara “Bu ilan için araştırdıklarım” notu eklediysen o da kullanılır.</p>
+    <p class="alt">Öneri listesindeki her ev için yapay zekâ, alıcı adına bir danışman değerlendirmesi <b>taslağı</b> yazar. Evler sırayla yazılır; her metne öncekilerin girişi de verilir ki aynı kalıp tekrarlanmasın. Linkteki onaylı metinler değişmez; taslakları her evde <b>✍ Sunum metni</b> ile okuyup onaylarsınız. Araştırma notlarınız da kullanılır.</p>
     <label class="alan">Ton<select id="stTon"><option value="t">${esc(ad)} için özel (kriterlerine göre)</option><option value="g">Genel (her müşteriye)</option></select></label>
     <label class="alan">Model<select id="stModel"><option value="sonnet">Sonnet 5.5 — önerilen (~5–12 cent / ilan)</option><option value="haiku">Haiku 5.5 — ucuz (~1 cent / ilan)</option></select></label>
     <label class="alan">Ek talimat <span class="alt">(isteğe bağlı, hepsine)</span><input id="stNot" placeholder="ör. kısa tut · bahçe ve manzarayı öne çıkar"></label>
-    <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="stTekrar"> Metni olanları da yeniden yaz (onaylılar dahil — onayları kalkar)</label>
+    <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="stTekrar"> Metni olanlara da yeni taslak yaz (linkteki onaylı metin değişmez; eski taslak önceki sürümlere gider)</label>
     <button class="btn" id="stBasla" style="margin-top:8px">Başlat</button><div id="stDurum" style="margin-top:10px;white-space:pre-line"></div></div>`);
   $('#stBasla').onclick=async()=>{const anah=$('#stTon').value==='g'?'g':'t'+t.id,tek=$('#stTekrar').checked;
     const is=L.filter(i=>tek||!sunumV(i,anah));if(!is.length){$('#stDurum').textContent='Yazılacak ilan yok (hepsinin bu tonda metni var).';return;}
     $('#stBasla').disabled=true;let usd=0,ok=0;const H=[];
     for(let k=0;k<is.length;k++){$('#stDurum').textContent=`${k+1}/${is.length} · ${adi(is[k])}\nŞu ana kadar: $${usd.toFixed(3)}`;
-      try{const j=await sunumAI(is[k],anah,t,$('#stModel').value,$('#stNot').value.trim(),(sunumV(is[k],anah)||{}).arastirma||'');usd+=+j.usd||0;ok++;}
-      catch(e){H.push(adi(is[k])+': '+e.message);if(/Failed to fetch|NetworkError|23_sunum/.test(e.message))break;}}
-    $('#stDurum').textContent=`Bitti: ${ok} taslak · $${usd.toFixed(3)}${H.length?'\n\nSorunlar:\n'+H.join('\n'):''}\n\nŞimdi her ilanda “✍ Sunum metni” ile oku, düzelt, onayla.`;$('#stBasla').disabled=false;try{ciz();}catch(e){}};}
+      try{const j=await sunumAI(is[k],anah,t,$('#stModel').value,$('#stNot').value.trim(),sunumS(is[k],anah).arastirma||'');usd+=+j.usd||0;ok++;}
+      catch(e){H.push(adi(is[k])+': '+e.message);if(/Failed to fetch|NetworkError|25_sunum/.test(e.message))break;}}
+    $('#stDurum').textContent=`Bitti: ${ok} taslak · $${usd.toFixed(3)}${H.length?'\n\nSorunlar:\n'+H.join('\n'):''}\n\nŞimdi her evde “✍ Sunum metni” ile oku, düzelt, onayla.`;$('#stBasla').disabled=false;try{ciz();}catch(e){}};}
 // ÖN TARAMA (14.12.2026): Excel'den gelen filtreli liste → Revy'den kapak/konum/asansör/kiracılı → yapay zekâ albeni puanı
 const onEt=i=>((i.detaylar||{}).FotoEtiket||{}).on||null;
 const katNo=i=>{const m=trk(i.kat||(i.detaylar||{})['Bulunduğu Kat']||'').match(/^\s*(-?\d+)/);return m?+m[1]:null;};

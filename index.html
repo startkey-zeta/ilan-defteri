@@ -628,6 +628,7 @@ function dosyaCiz(){
   if($('#revyToplaBtn'))$('#revyToplaBtn').onclick=()=>revyTopla(l.map(x=>x.i));
   if($('#onTaramaBtn'))$('#onTaramaBtn').onclick=()=>onTarama(l.map(x=>x.i));
   if($('#cevreBtn'))$('#cevreBtn').onclick=()=>cevreAnaliz(l.map(x=>x.i));
+  if(UI.asama==='Öneri')window._sunListe=l.map(x=>x.i);
   if($('#sunumToplu'))$('#sunumToplu').onclick=()=>sunumToplu(l.map(x=>x.i),t);
   document.querySelectorAll('[data-sunum]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=l.find(z=>z.i.id===+b.dataset.sunum);if(x)sunumAc(x.i,t);});
   $('#talepDuz').onclick=()=>talepForm(t);
@@ -1175,7 +1176,8 @@ function sunumRozet(i,t){const o=sunumV(i,'t'+t.id),g=sunumV(i,'g'),G=sunumGecer
 const SUN_SAAT=v=>{try{return new Date(v).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
 async function sunumAI(i,anah,t,model,not,arastirma){
   const r=await fetch('https://isbfyzofapgktjogbrsm.supabase.co/functions/v1/foto-tara',{method:'POST',headers:{apikey:AY.a,'Content-Type':'application/json'},
-    body:JSON.stringify({anahtar:AY.k,id:i.id,model,mod:'sunum',talep:anah==='g'?null:t.id,not:not||'',arastirma:arastirma||''})});
+    body:JSON.stringify({anahtar:AY.k,id:i.id,model,mod:'sunum',talep:anah==='g'?null:t.id,not:not||'',arastirma:arastirma||'',
+      diger:(window._sunListe||[]).filter(x=>x.id!==i.id).slice(0,8).map(x=>({baslik:x.baslik,oda:x.oda,m2:+x.m2||null,yas:(x.detaylar||{})['Bina Yaşı']||'',kat:x.kat,fiyat:+x.fiyat||null,konum:String(x.konum||'').replace(/^\s*İzmir\s*[,/]\s*/,'')}))})});
   const j=await r.json().catch(()=>({hata:'yanıt yok ('+r.status+')'}));
   if(j.hata)throw new Error(j.hata+(/sunum_aday|sunum_kaydet/.test(j.hata)?' (23_sunum_metni.sql çalıştırıldı mı?)':''));
   i.detaylar=Object.assign({},i.detaylar||{});i.detaylar.Sunum=Object.assign({},i.detaylar.Sunum||{},{[anah]:j});return j;}

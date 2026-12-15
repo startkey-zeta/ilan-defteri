@@ -42,6 +42,11 @@ main{padding:16px 12px 120px}
 .acik{font-size:14px;color:#33403b;white-space:pre-line;margin-top:8px;max-height:6.2em;overflow:hidden;position:relative}
 .acik.tam{max-height:none}
 .devam{background:none;border:0;color:var(--vurgu);font-weight:600;padding:4px 0;cursor:pointer;font-size:14px}
+.sunum{margin-top:10px;padding:12px 14px;background:#f6f8f7;border-left:3px solid var(--vurgu);border-radius:8px}
+.sunum h3{margin:0 0 6px;font-size:16px;color:var(--ana)}
+.smetin{font-size:14.5px;line-height:1.55;color:#2b3632;white-space:pre-line}
+.scikan{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.scikan li{font-size:13px;background:#fff;border:1px solid #d9e3df;border-radius:999px;padding:3px 10px;color:var(--ana)}
 .tepki{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 .tepki button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 6px;font-size:14px;font-weight:600;cursor:pointer;line-height:1.2}
 .tepki button span{display:flex;justify-content:center;margin-bottom:4px}
@@ -178,7 +183,8 @@ function ciz(){
         <div class="yer"><span class="ik">${ik('pin',16)}</span>${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:(haritaVar?'<span class="yokkonum">(haritada konumu yok)</span>':'')}${i.portal_url?`<a class="hgit" style="text-decoration:none" href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer">İlanı portalda gör ↗</a>`:''}</div>
         ${cip.length?`<div class="ozellik">${cip.map(c=>esc(c)).join(' · ')}</div>`:''}
         ${piyasaKart(i)}
-        ${i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}
+        ${i.sunum&&i.sunum.metin?`<div class="sunum">${i.sunum.baslik?`<h3>${esc(i.sunum.baslik)}</h3>`:''}<div class="smetin">${esc(i.sunum.metin)}</div>${(i.sunum.one_cikan||[]).length?`<ul class="scikan">${i.sunum.one_cikan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>`
+          :i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}
         <div class="tepki">${TEPKI.map(([k])=>`<button data-ev="${i.id}" data-t="${k}" class="${t.tepki===k?'on':''}"><span>${ik(k,22)}</span>${k}</button>`).join('')}</div>
         <textarea class="not" data-not="${i.id}" rows="1" placeholder="Notunuz (isteğe bağlı)">${esc(t.notu||'')}</textarea>
         <div class="kayit" id="ky${i.id}"></div>

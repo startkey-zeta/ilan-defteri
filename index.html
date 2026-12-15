@@ -1192,7 +1192,8 @@ function sunumAc(i,t,anah){
     ${v.metin?`<div class="alt">${v.durum==='onayli'?'<b style="color:#1f7a5c">✓ Onaylı</b>':'<b style="color:#9a4b12">Taslak — müşteri görmüyor</b>'} · yazan: ${esc(v.yazan||'')}${v.model?' ('+esc(v.model)+', '+(v.foto_n||0)+' fotoğraf, $'+(v.usd||0)+')':''} · ${esc(SUN_SAAT(v.t))}${v.duzelten?' · son düzelten: '+esc(v.duzelten)+' '+esc(SUN_SAAT(v.duzenleme)):''}</div>
     <label class="alan">Başlık<input id="snB" value="${esc(v.baslik||'')}"></label>
     <label class="alan">Metin<textarea id="snM" rows="11">${esc(v.metin||'')}</textarea></label>
-    <label class="alan">Öne çıkanlar <span class="alt">(her satıra bir madde)</span><textarea id="snO" rows="4">${esc((v.one_cikan||[]).join('\n'))}</textarea></label>
+    <label class="alan">Artılar <span class="alt">(her satıra bir madde)</span><textarea id="snO" rows="4">${esc((v.one_cikan||[]).join('\n'))}</textarea></label>
+    <label class="alan">Dikkat edilmesi gerekenler <span class="alt">(müşteri görür · her satıra bir madde · boş bırakılabilir)</span><textarea id="snD" rows="3">${esc((v.dikkat||[]).join('\n'))}</textarea></label>
     ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız sana):</b> ${esc(v.danisman_notu)}</div>`:''}
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
       <button class="kucuk" id="snKaydet">Kaydet (taslak)</button>
@@ -1200,15 +1201,15 @@ function sunumAc(i,t,anah){
       ${v.durum==='onayli'?'<button class="kucuk" id="snOnayKaldir">Onayı kaldır</button>':''}
       ${v.metin?'<button class="kucuk kir" id="snSil">Sil</button>':''}</div>`:`<p class="alt">Bu ${anah==='g'?'genel':'özel'} metin henüz yazılmadı.</p>`}
     <details class="blok" style="margin:14px 0"${v.metin?'':' open'}><summary><b>✍ Yapay zekâ ile ${v.metin?'yeniden ':''}yaz</b></summary>
-      <p class="alt">İlanın <b>tüm fotoğrafları</b> (en çok 40), ilan bilgileri, konum analizi ve ilan açıklaması okunur; ${anah==='g'?'genel bir metin':esc(ad)+'\'in kriterlerine göre özel bir metin'} yazılır. Olumsuzluklar yumuşak dille yazılır; fiyat çevresine göre belirgin uygunsa söylenir.${v.metin?' <b>Mevcut metnin yerine geçer</b> ve onay kalkar.':''}</p>
+      <p class="alt">İlanın <b>tüm fotoğrafları</b> (en çok 40), ilan bilgileri, konum analizi ve ilan açıklaması okunur; alıcı adına ${anah==='g'?'genel bir danışman değerlendirmesi':esc(ad)+'\'in kriterlerine göre özel bir değerlendirme'} yazılır (satış ilanı dili değil). Olumsuzluklar yumuşak dille “dikkat” maddelerine yazılır; fiyat çevresine göre belirgin uygun ya da yüksekse söylenir.${v.metin?' <b>Mevcut metnin yerine geçer</b> ve onay kalkar.':''}</p>
       <label class="alan">Model<select id="snModel"><option value="sonnet">Sonnet 5.5 — önerilen (~5–12 cent / ilan)</option><option value="haiku">Haiku 5.5 — ucuz, daha sade dil (~1 cent)</option></select></label>
       <label class="alan">Ek talimat <span class="alt">(isteğe bağlı)</span><input id="snNot" placeholder="ör. daha kısa yaz · bahçeyi öne çıkar · çocuklu aileye hitap et" value="${esc(v.ek_talimat||'')}"></label>
       <button class="btn" id="snYaz" style="margin-top:8px">${v.metin?'Yeniden yaz':'Yaz'}</button><div id="snDurum" class="alt" style="margin-top:6px"></div></details>
-    ${G?`<details class="blok"><summary><b>Müşteri linkinde nasıl görünür</b></summary><div style="margin-top:8px"><b>${esc(G.baslik||'')}</b><div style="white-space:pre-line;margin:6px 0">${esc(G.metin||'')}</div>${(G.one_cikan||[]).length?'<ul>'+G.one_cikan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div></details>`:''}
+    ${G?`<details class="blok"><summary><b>Müşteri linkinde nasıl görünür</b></summary><div style="margin-top:8px"><b>${esc(G.baslik||'')}</b><div style="white-space:pre-line;margin:6px 0">${esc(G.metin||'')}</div>${(G.one_cikan||[]).length?'<b>Artılar</b><ul>'+G.one_cikan.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}${(G.dikkat||[]).length?'<b>Dikkat edilmesi gerekenler</b><ul>'+G.dikkat.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div></details>`:''}
   </div>`);
   const yenile=()=>{try{ciz();}catch(e){}sunumAc(i,t,anah);};
   document.querySelectorAll('[data-suntab]').forEach(b=>b.onclick=()=>sunumAc(i,t,b.dataset.suntab));
-  const oku=durum=>Object.assign({},v,{baslik:$('#snB').value.trim(),metin:$('#snM').value.trim(),one_cikan:$('#snO').value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean),
+  const oku=durum=>Object.assign({},v,{baslik:$('#snB').value.trim(),metin:$('#snM').value.trim(),one_cikan:$('#snO').value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean),dikkat:$('#snD').value.split('\n').map(x=>x.replace(/^[-•*\s]+/,'').trim()).filter(Boolean),
     durum,duzelten:AY.kim,duzenleme:new Date().toISOString(),...(durum==='onayli'?{onaylayan:AY.kim}:{})});
   const kay=async(d,msg)=>{try{await sunumKaydet(i,anah,d);toast(msg);yenile();}catch(e){alert('Kaydedilemedi: '+e.message+' (23_sunum_metni.sql çalıştırıldı mı?)');}};
   if($('#snKaydet'))$('#snKaydet').onclick=()=>kay(oku(v.durum==='onayli'?'onayli':'taslak'),'Kaydedildi');
@@ -1221,7 +1222,7 @@ function sunumAc(i,t,anah){
     catch(e){$('#snDurum').textContent='Yazılamadı: '+e.message;$('#snYaz').disabled=false;}};}
 function sunumToplu(L,t){const ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
   katmanAc('Sunum metinlerini yaz',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
-    <p class="alt">Öneri listesindeki ilanlar için yapay zekâ taslak yazar. Her ilanın <b>tüm fotoğrafları</b> (en çok 40) okunur. Taslaklar müşteriye gitmez; her ilanda <b>✍ Sunum metni</b> ile okuyup düzeltip onaylarsın.</p>
+    <p class="alt">Öneri listesindeki her ilan için yapay zekâ, alıcı adına bir danışman değerlendirmesi taslağı yazar (neden seçtik, ev nasıl, nelere dikkat). Her ilanın <b>tüm fotoğrafları</b> (en çok 40) okunur. Taslaklar müşteriye gitmez; her ilanda <b>✍ Sunum metni</b> ile okuyup düzeltip onaylarsın.</p>
     <label class="alan">Ton<select id="stTon"><option value="t">${esc(ad)} için özel (kriterlerine göre)</option><option value="g">Genel (her müşteriye)</option></select></label>
     <label class="alan">Model<select id="stModel"><option value="sonnet">Sonnet 5.5 — önerilen (~5–12 cent / ilan)</option><option value="haiku">Haiku 5.5 — ucuz (~1 cent / ilan)</option></select></label>
     <label class="alan">Ek talimat <span class="alt">(isteğe bağlı, hepsine)</span><input id="stNot" placeholder="ör. kısa tut · bahçe ve manzarayı öne çıkar"></label>

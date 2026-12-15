@@ -140,18 +140,19 @@ function katYaz(k){k=String(k||'').trim();return /^\d+$/.test(k)?k+'. kat':k;}
 const sayiTL=v=>{const n=+String(v==null?'':v).replace(/\./g,'').replace(',','.');return isFinite(n)&&n>0?n:null;};
 const trTarih=t=>{if(!t)return null;const m=String(t).match(/(\d{2})\.(\d{2})\.(\d{4})/);const d=m?new Date(+m[3],+m[2]-1,+m[1]):new Date(t);return isNaN(d)?null:d;};
 function piyasaKart(i){
-  const E=(i.detaylar||{}).Emsal,sat=[];const TLm=v=>v?Math.round(v).toLocaleString('tr-TR'):'–';
+  const E0=(i.detaylar||{}).Emsal,E=E0&&(+E0.n||0)>=5&&!E0.yetersiz&&!i.fiyat_deg?E0:(E0&&!i.fiyat_deg?Object.assign({},E0,{fark:null,n:0,emsal:[]}):null),sat=[];
+  const YR=r=>(+r||400)>=1000?((+r)/1000).toLocaleString('tr-TR')+' km':(+r||400)+' m';const TLm=v=>v?Math.round(v).toLocaleString('tr-TR'):'–';
   const bas=trTarih(i.ilan_tarihi);if(bas){const g=Math.max(0,Math.round((Date.now()-bas)/864e5));sat.push(['İlanda',g<1?'bugün yayına girdi':g+' gündür yayında']);}
   const G=(i.fiyat_gecmis||[]).map(x=>({y:sayiTL(x.yeni),e:sayiTL(x.eski),t:trTarih(x.tarih)})).filter(x=>x.y&&x.e).sort((a,b)=>(a.t||0)-(b.t||0));
   const ilk=G.length?G[0].e:sayiTL(i.ilk_fiyat),son=+i.fiyat;
   if(ilk&&son&&Math.abs(ilk-son)>1000){const o=Math.round((son/ilk-1)*100);sat.push(['Fiyat',`${M(ilk)} → <b>${M(son)}</b> <span class="${o<0?'ey':'ep'}">(${o<0?'%'+Math.abs(o)+' indirim':'%'+o+' artış'}${G.length?', '+G.length+' değişiklik':''})</span>`]);}
   else if(bas)sat.push(['Fiyat','yayına girdiğinden beri değişmedi']);
   let gosterge='';
-  if(E&&(!E.n||E.fark==null))sat.push(['Emsallere göre','<span class="alt2">'+(E.yr||400)+' m içinde karşılaştırılabilir yeterli benzer ilan bulunamadı</span>']);
+  if(E&&(!E.n||E.fark==null))sat.push(['Emsallere göre','<span class="alt2">'+YR(E.yr)+' içinde karşılaştırılabilir yeterli benzer ilan bulunamadı</span>']);
   if(E&&E.n&&E.fark!=null){const f=E.fark,yon=Math.abs(f)<=3?['eo','ortalamada']:f<0?['ey','%'+Math.abs(f)+' uygun']:['ep','%'+f+' yüksek'];
     const x=Math.max(0,Math.min(100,(f+30)/60*100));
     gosterge=`<div class="gst"><div class="gst-c"><span style="left:${x}%"></span></div><div class="gst-y"><span>%30 uygun</span><span>ortalama</span><span>%30 yüksek</span></div></div>`;
-    sat.push(['Emsallere göre',`<b class="${yon[0]}">${yon[1]}</b> <span class="alt2">· ${E.yr||400} m içinde ${E.n} benzer ev (satışta olanlar ve son 6 ayda yayından kalkanlar)</span>${gosterge}`]);gosterge='';
+    sat.push(['Emsallere göre',`<b class="${yon[0]}">${yon[1]}</b> <span class="alt2">· ${YR(E.yr)} içinde ${E.n} benzer ev (satışta olanlar ve son 6 ayda yayından kalkanlar)</span>${gosterge}`]);gosterge='';
     if(E.m2f&&E.q50)sat.push(['m² fiyatı',`${TLm(E.m2f)} TL <span class="alt2">· benzerlerde ortası ${TLm(E.q50)} TL</span>`]);
     if(E.kira)sat.push(['Kira tahmini',`ayda ~${TLm(E.kira)} TL <span class="alt2">· ${String(E.am).replace('.',',')} yılda amorti${E.ilce_am?' (ilçe ort. '+String(E.ilce_am).replace('.',',')+' yıl)':''}</span>`]);}
   if(!sat.length)return '';
@@ -188,8 +189,8 @@ function ciz(){
         <div class="yer"><span class="ik">${ik('pin',16)}</span>${esc(i.konum||'')}${konum(i)?`<button class="hgit" data-hgit="${i.id}">Haritada gör</button>`:(haritaVar?'<span class="yokkonum">(haritada konumu yok)</span>':'')}${i.portal_url?`<a class="hgit" style="text-decoration:none" href="${esc(i.portal_url)}" target="_blank" rel="noopener noreferrer">İlanı portalda gör ↗</a>`:''}</div>
         ${cip.length?`<div class="ozellik">${cip.map(c=>esc(c)).join(' · ')}</div>`:''}
         ${piyasaKart(i)}
-        ${i.sunum&&i.sunum.metin?`<div class="sunum">${i.sunum.baslik?`<h3>${esc(i.sunum.baslik)}</h3>`:''}<div class="smetin">${esc(i.sunum.metin)}</div>${(i.sunum.one_cikan||[]).length?`<ul class="scikan">${i.sunum.one_cikan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${(i.sunum.dikkat||[]).length?`<div class="sdikkat"><b>Dikkat edilmesi ve değerlendirilmesi gerekenler</b><ul>${i.sunum.dikkat.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}${i.sunum.fiyat?`<div class="sfiyat"><b>Fiyat değerlendirmesi</b><div>${esc(i.sunum.fiyat)}</div></div>`:''}<div class="simza">Bu değerlendirme ilan bilgileri, fotoğraflar ve bölge piyasa verileri üzerinden hazırlanmıştır; mülkü yerinde birlikte göreceğiz.<br>Danışman değerlendirmesi${V.danisman?' · '+esc(V.danisman):''}</div></div>`
-          :i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:''}
+        ${i.sunum&&i.sunum.metin?`<div class="sunum">${i.sunum.baslik?`<h3>${esc(i.sunum.baslik)}</h3>`:''}<div class="smetin">${esc(i.sunum.metin)}</div>${(i.sunum.one_cikan||[]).length?`<ul class="scikan">${i.sunum.one_cikan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${(i.sunum.dikkat||[]).length?`<div class="sdikkat"><b>Dikkat edilmesi ve değerlendirilmesi gerekenler</b><ul>${i.sunum.dikkat.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}${(i.fiyat_deg||i.sunum.fiyat)?`<div class="sfiyat"><b>Fiyat değerlendirmesi</b><div>${esc(i.fiyat_deg||i.sunum.fiyat)}</div></div>`:''}<div class="simza">Bu değerlendirme ilan bilgileri, fotoğraflar ve bölge piyasa verileri üzerinden hazırlanmıştır; mülkü yerinde birlikte göreceğiz.<br>Danışman değerlendirmesi${V.danisman?' · '+esc(V.danisman):''}</div></div>`
+          :(i.aciklama?`<div class="acik" id="ac${i.id}">${esc(i.aciklama)}</div><button class="devam" data-devam="${i.id}">Devamını oku</button>`:'')+(i.fiyat_deg?`<div class="sfiyat"><b>Fiyat değerlendirmesi</b><div>${esc(i.fiyat_deg)}</div></div>`:'')}
         <div class="tepki">${TEPKI.map(([k])=>`<button data-ev="${i.id}" data-t="${k}" class="${t.tepki===k?'on':''}"><span>${ik(k,22)}</span>${k}</button>`).join('')}</div>
         <textarea class="not" data-not="${i.id}" rows="1" placeholder="Notunuz (isteğe bağlı)">${esc(t.notu||'')}</textarea>
         <div class="kayit" id="ky${i.id}"></div>

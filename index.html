@@ -609,7 +609,7 @@ function dosyaCiz(){
     ${dsBar}${filtreBar}
     ${UI.asama==='Atananlar'&&l.length>1?`<div class="arac toplu"><button class="kucuk" id="cokluHepsi">Listedekilerin tümünü seç (${l.length})</button>${(UI.coklu||new Set()).size?`<button class="kucuk" id="cokluBos">Seçimi kaldır</button><b style="align-self:center">${UI.coklu.size} seçili</b><button class="kucuk ana" id="cokluSepet">🛒 Seçilenleri sepete at</button><button class="kucuk kir" id="cokluCikar">Seçilenleri çıkar</button>`:''}</div>`:''}
     ${UI.asama==='Atananlar'&&l.length?`<div class="arac"><button class="kucuk" id="revyToplaBtn">🛰 Revy'den topla (${l.filter(x=>x.i.ilan_no&&(!kapak(x.i)||!konumu(x.i)||asansorGerek(x.i))).length})</button><button class="kucuk ana" id="cevreBtn">📍 Konum analizi</button><span class="alt" style="align-self:center">${l.filter(x=>(endeksEt(x.i)||{}).f).length} çevre m²'li · ${l.filter(x=>kapak(x.i)).length} kapaklı · ${l.filter(x=>konumu(x.i)).length} konumlu</span></div>`:''}
-    ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><button class="kucuk" id="fotoTaraBtn">🔍 Fotoğrafları tara</button><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
+    ${(UI.asama==='Sepet'||UI.asama==='Öneri')&&l.length?`<div class="arac"><button class="kucuk ana" id="cevreBtn">📍 Konum analizi</button><a class="kucuk" style="text-decoration:none" target="zr_toplu" href="${esc(topluRaporAdres(l.map(x=>x.i)))}">📊 Toplu emsal raporu (${l.filter(x=>x.i.ilan_no).length})</a><button class="kucuk" id="fotoTaraBtn">🔍 Fotoğrafları tara</button><span class="alt" style="align-self:center">${l.filter(x=>konumu(x.i)).length}/${l.length} ilanın konumu var${l.some(x=>!konumu(x.i))?' · eksikler için Revy yer imine bas':''}</span></div>${l.some(x=>konumu(x.i))?'<div id="sepetHarita" class="sharita"></div>':''}`:''}
     ${UI.asama==='Öneri'&&l.length?`<div class="arac"><button class="kucuk ana" id="sunumToplu">✍ Sunum metinlerini yaz</button><span class="alt" style="align-self:center">${l.filter(x=>sunumGecerli(x.i,t)).length}/${l.length} ilanın onaylı sunum metni var · onaylı metin müşteri linkinde ilan açıklamasının yerine geçer</span></div>`:''}
     ${UI.asama==='Sepet'&&l.length?`<div class="arac"><button class="kucuk ana" id="topluOneri">⭐ Seçilenleri öneri listesine aktar</button><button class="kucuk" id="hepsiSec">Tümünü seç</button></div>`:''}
     ${l.length?(UI.asama==='Elendi'?l.sort((x,y)=>(!(x.b.neden||'')-!(y.b.neden||''))||String(x.b.neden||'').localeCompare(String(y.b.neden||''),'tr')):l).map(({b,i,ek},ix)=>(UI.asama==='Elendi'&&(ix===0||(l[ix-1].b.neden||'')!==(b.neden||''))?`<h3 class="neden-bas">${esc(b.neden||'Nedeni yazılmamış')} <span class="alt">(${l.filter(z=>(z.b.neden||'')===(b.neden||'')).length})</span></h3>`:'')+(()=>{
@@ -943,7 +943,7 @@ function ilanAc(id,yenile){
   const notlar=S.notlar.filter(n=>n.ilan_id===id);
   const portal=i.url&&!/revy\.com\.tr/.test(i.url)?i.url:'';
   const det=Object.assign({},i.detaylar||{});
-  const bilgi=Object.entries(det).filter(([k,v])=>v&&typeof v!=='object'&&!['tarihce','Cevre','Konum','FotoEtiket','KonumEndeks','Sunum','Emsal','Kimden','İlan Sahipliği','Oda Sayısı','Kat','Bulunduğu Kat','Emlak Tipi'].includes(k));
+  const bilgi=Object.entries(det).filter(([k,v])=>v&&typeof v!=='object'&&!['tarihce','Cevre','Konum','FotoEtiket','KonumEndeks','Sunum','Emsal','FiyatDeg','Kimden','İlan Sahipliği','Oda Sayısı','Kat','Bulunduğu Kat','Emlak Tipi'].includes(k));
   const gun=(()=>{if(!i.ilan_tarihi)return '';const b=new Date(i.ilan_tarihi),s=i.kalkis_tarihi?new Date(i.kalkis_tarihi):new Date();const g=Math.max(0,Math.round((s-b)/864e5));return i.durum==='pasif'?`${tarih(i.ilan_tarihi)} – ${tarih(i.kalkis_tarihi)||'?'} · ${g} gün yayında kaldı`:`${tarih(i.ilan_tarihi)} tarihinden beri · ${g} gündür yayında`;})();
   const bagliOlmayan=S.talepler.filter(t=>t.durum==='Aktif'&&!bs.some(b=>b.talep_id===t.id));
   katmanAc(adi(i),`
@@ -1204,7 +1204,7 @@ function sunForm(v){v=v||{};return `<label class="alan">Başlık<input id="snB" 
     <label class="alan">Metin<textarea id="snM" rows="10">${esc(v.metin||'')}</textarea></label>
     <label class="alan">Neden seçtik — özet maddeler <span class="alt">(her satıra bir madde)</span><textarea id="snO" rows="4">${esc((v.one_cikan||[]).join('\n'))}</textarea></label>
     <label class="alan">Dikkat edilmesi ve değerlendirilmesi gerekenler <span class="alt">(müşteri görür · her satıra bir · "teyit edeceğiz" gibi sözler sizi bağlar, yapmayacağınızı silin)</span><textarea id="snD" rows="3">${esc((v.dikkat||[]).join('\n'))}</textarea></label>
-    <label class="alan">Fiyat değerlendirmesi <span class="alt">(müşteri görür · boşsa linkte görünmez)</span><textarea id="snF" rows="5">${esc(v.fiyat||'')}</textarea></label>
+    ${v.fiyat?`<label class="alan">Eski fiyat paragrafı <span class="alt">(yapay zekâ yazmıştı · fiyat değerlendirmesi onaylıysa linkte o görünür; boşaltırsan silinir)</span><textarea id="snF" rows="4">${esc(v.fiyat||'')}</textarea></label>`:'<input type="hidden" id="snF" value="">'}
     ${v.danisman_notu?`<div style="background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;margin:8px 0"><b>Yapay zekânın notu (yalnız size):</b> ${esc(SUN_NOT(v.danisman_notu))}</div>`:''}`;}
 function sunumAc(i,t,anah,mod){
   anah=anah||(UI.sunAnah==='g'?'g':'t'+t.id);if(anah!=='g')anah='t'+t.id;UI.sunAnah=anah==='g'?'g':'t';
@@ -1228,6 +1228,7 @@ function sunumAc(i,t,anah,mod){
     <div class="arac">${sekme('g','Genel metin')}${sekme('t'+t.id,ad+' için özel')}</div>
     <div class="alt" style="margin:4px 0 10px">${esc(ad)}'in linkinde şu an: <b>${G?(G===sunumS(i,'g').yayin?'onaylı genel metin':'onaylı özel metin'):'ilanın kendi açıklaması'}</b>${anah==='g'?' · Genel metin, özel metni olmayan her müşteride kullanılır.':' · Özel metin yalnız '+esc(ad)+'\'in linkinde görünür ve genel metnin önüne geçer.'}</div>
     ${govde}
+    ${revize?'':fdBolum(i)}
     ${revize?'':`<label class="alan" style="margin-top:14px">Bu ilan için araştırdıklarımız <span class="alt">(yalnız siz görürsünüz · yapay zekâ doğrulanmış bilgi sayar · ör. okula 300 m, aidat 2.500 TL, havuz site ortak)</span><textarea id="snA" rows="3">${esc(S.arastirma||'')}</textarea></label><button class="kucuk" id="snANot">Notu kaydet</button>
     <details class="blok" style="margin:14px 0"${S.yayin||S.taslak?'':' open'}><summary><b>✍ Yapay zekâ ile ${S.yayin||S.taslak?'yeni taslak ':''}yaz</b></summary>
       <p class="alt">Tüm fotoğraflar (en çok 40), ilan bilgileri, konum analizi, piyasa verisi, ilan açıklaması${anah==='g'?'':', '+esc(ad)+'\'in kriterleri'} ve araştırma notunuz okunur; listedeki diğer evlerin metinleri de verilir ki aynı kalıp tekrarlanmasın. Yeni metin <b>taslak</b> olarak gelir; linkteki metin siz onaylayana kadar değişmez.</p>
@@ -1251,6 +1252,7 @@ function sunumAc(i,t,anah,mod){
   on('#snRevKaydet',()=>{const d=oku(S.yayin);if(!d.metin)return alert('Metin boş.');sunGecmis(S,S.yayin,'revize edildi (eski hali)');
     S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});kay('Linkteki metin güncellendi');});
   on('#snKaldir',()=>{if(!confirm('Metin müşteri linkinden kaldırılsın mı? (önceki sürümlere taşınır; linkte '+(anah==='g'?'ilan açıklaması':'varsa genel metin, yoksa ilan açıklaması')+' görünür)'))return;sunGecmis(S,S.yayin,'linkten kaldırıldı');S.yayin=null;kay('Linkten kaldırıldı');});
+  fdOlaylar(i,()=>sunumAc(i,t,anah));
   on('#snANot',()=>{S.arastirma=$('#snA').value.trim();kay('Not kaydedildi');});
   document.querySelectorAll('[data-gtas]').forEach(b=>b.onclick=()=>{const e=S.gecmis[+b.dataset.gtas];if(S.taslak)sunGecmis(S,S.taslak,'yerine eski sürüm geri alındı');
     const c=Object.assign({},e);delete c.gecmis_t;delete c.gecmis_neden;delete c.gecmis_kim;c.durum='taslak';S.taslak=c;kay('Taslak olarak geri alındı');});
@@ -1258,6 +1260,28 @@ function sunumAc(i,t,anah,mod){
   on('#snYaz',async()=>{$('#snYaz').disabled=true;$('#snDurum').textContent='Fotoğraflar okunuyor ve metin yazılıyor… (20–60 sn)';
     try{const not=$('#snA').value.trim();const j=await sunumAI(i,anah,t,$('#snModel').value,$('#snNot').value.trim(),not);toast('Taslak hazır · $'+(j.usd||0));yenile();}
     catch(e){$('#snDurum').textContent='Yazılamadı: '+e.message;$('#snYaz').disabled=false;}});}
+
+// fiyat değerlendirmesi kutusu (sunum penceresinde). Kayıt: detaylar.FiyatDeg = {metin, onayli, t, kim, onay_t, veri}. Linkte yalnız onaylıysa görünür (tüm müşterilerde aynı).
+function fdBolum(i){const D=(i.detaylar||{}).FiyatDeg||null,Y=fiyatDeg(i);
+  const durum=D&&D.onayli?'<b style="color:#1f7a5c">✓ Linkte görünüyor</b>'+(D.kim?' · onaylayan: '+esc(D.kim)+' '+esc(SUN_SAAT(D.onay_t)):''):'<b style="color:#9a4b12">Linkte görünmüyor</b>';
+  const metin=D&&D.metin?D.metin:(Y?Y.metin:'');
+  const fark=D&&Y&&D.metin&&D.oto&&D.oto!==Y.metin;
+  return `<details class="blok" style="margin-top:12px;border:1px solid #cfe0d8;border-radius:10px;padding:8px 12px"${D&&D.onayli?'':' open'}><summary><b>💰 Fiyat değerlendirmesi</b> <span class="alt">— formülle, yapay zekâ yok · ${D&&D.onayli?'linkte ✓':'onay bekliyor'}</span></summary>
+    ${Y?'':'<p class="alt">Konum analizi verisi yok: önce 📍 Konum analizi çalıştır.</p>'}
+    ${Y&&Y.veri?`<div class="alt">Sonuç: <b>${esc(Y.veri.etiket)}</b> · fark %${Y.veri.fark} · benzer ${Y.veri.nb} ilan · tipik ${FD_B(Y.veri.tipik)}/m² · bu ev ${FD_B(Y.veri.m2f)}/m²${Y.veri.band?' · band '+esc(Y.veri.band):''}</div>`:''}
+    ${fark?'<div class="alt" style="color:#9a4b12">Konum analizi yenilendi; formül farklı bir metin üretiyor. “Formülden yeniden oluştur” ile güncelleyebilirsin.</div>':''}
+    <label class="alan">Metin <span class="alt">(rakamlara dokunmadan cümleyi düzenleyebilir, kendi yorumunuzu ekleyebilirsiniz)</span><textarea id="fdM" rows="5">${esc(metin)}</textarea></label>
+    <div class="alt" style="margin:2px 0 6px">${durum}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="kucuk ana" id="fdOnay">✓ Onayla — linkte göster</button><button class="kucuk" id="fdKaydet">Kaydet</button>${Y?'<button class="kucuk" id="fdYeni">Formülden yeniden oluştur</button>':''}${D&&D.onayli?'<button class="kucuk" id="fdKaldir">Linkten kaldır</button>':''}</div></details>`;}
+function fdOlaylar(i,yenile){const D=(i.detaylar||{}).FiyatDeg||{},Y=fiyatDeg(i);
+  const kay=async(v,msg)=>{try{await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:i.id,p_ek:{FiyatDeg:v||''}});i.detaylar=Object.assign({},i.detaylar||{});if(v)i.detaylar.FiyatDeg=v;else delete i.detaylar.FiyatDeg;toast(msg);try{ciz();}catch(e){}yenile();}
+    catch(e){alert('Kaydedilemedi: '+e.message);}};
+  const yap=onay=>Object.assign({},D,{metin:$('#fdM').value.trim(),onayli:onay,t:new Date().toISOString(),kim:AY.kim,oto:D.oto||(Y&&Y.metin)||'',veri:(Y&&Y.veri)||D.veri||null},onay?{onay_t:new Date().toISOString()}:{});
+  const on=(id,f)=>{if($(id))$(id).onclick=f;};
+  on('#fdOnay',()=>{if(!$('#fdM').value.trim())return alert('Metin boş.');kay(yap(true),'Fiyat değerlendirmesi linkte');});
+  on('#fdKaydet',()=>kay(yap(!!D.onayli),'Kaydedildi'));
+  on('#fdYeni',()=>{if(!Y)return;$('#fdM').value=Y.metin;const v=Object.assign({},D,{metin:Y.metin,oto:Y.metin,veri:Y.veri,onayli:false,t:new Date().toISOString(),kim:AY.kim});kay(v,'Formülden yeniden oluşturuldu (onay gerekli)');});
+  on('#fdKaldir',()=>kay(Object.assign({},D,{onayli:false}),'Linkten kaldırıldı'));}
 function sunumToplu(L,t){const ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
   katmanAc('Sunum metinlerini yaz',`<div style="padding:16px;max-width:600px;margin:0 auto;line-height:1.5">
     <p class="alt">Öneri listesindeki her ev için yapay zekâ, alıcı adına bir danışman değerlendirmesi <b>taslağı</b> yazar. Evler sırayla yazılır; her metne öncekilerin girişi de verilir ki aynı kalıp tekrarlanmasın. Linkteki onaylı metinler değişmez; taslakları her evde <b>✍ Sunum metni</b> ile okuyup onaylarsınız. Araştırma notlarınız da kullanılır.</p>
@@ -1356,11 +1380,32 @@ function cevreHesap(j,lat,lon,yaklasik){const p={lat,lon},E=j.elements||[];
 const endeksEt=i=>(i.detaylar||{}).KonumEndeks||null;
 const yolAdi=s=>/^yol \d+$/.test(String(s||''))?'isimsiz yol':s;
 const binT=v=>v>=1e6?(v/1e6).toLocaleString('tr-TR',{maximumFractionDigits:1})+' M':Math.round(v/1000)+' bin';
+
+// FİYAT DEĞERLENDİRMESİ (15.12.2026): yapay zekâ yok — konum analizindeki "benzer evler" verisinden sabit formül.
+// fark = (fiyat ÷ m²) ÷ benzerlerin tipik m² − 1 → ≤−%10 uygun · −%10…−%5 biraz uygun · ±%5 aynı düzey · %5…%15 biraz yüksek · >%15 yüksek
+// band = benzerlerin alt çeyreği × m² … min(tipik × m², ilan fiyatı × 0,98); alt uç üst uca çok yakınsa band yok
+const FD_ETIKET=f=>f<=-10?'Fiyat benzerlerine göre uygun':f<-5?'Fiyat benzerlerine göre biraz uygun':f<=5?'Fiyat benzerleriyle aynı düzeyde':f<=15?'Fiyat benzerlerine göre biraz yüksek':'Fiyat benzerlerine göre yüksek';
+const FD_M=v=>{const a=v>=20e6?500000:250000,r=Math.round(v/a)*a;return (r/1e6).toLocaleString('tr-TR',{maximumFractionDigits:2});};
+const FD_B=v=>Math.round(v/1000)+' bin TL';
+function fiyatDeg(i){const k=endeksEt(i),d=i.detaylar||{},F=+i.fiyat;if(!F)return null;
+  const gun=+String(d['Yayın süresi (gün)']||'').replace(/\D/g,'')||null,uzun=gun&&gun>180?` İlan ${gun} gündür yayında; bu süre görüşmede dikkate alınabilir.`:'';
+  const tur=k&&k.tip==='villa'?'villa':'daire';
+  if(!k||k.yok)return null;
+  const A=k.m2_esas||(+i.m2);
+  if(k.m2_gecersiz||!k.fb||!A){
+    return {metin:`Bu ev için benzer büyüklük ve yaşta yeterli karşılaştırma bulunamadı; fiyatı evi yerinde gördükten sonra emsallerle birlikte değerlendireceğiz.${k.f?` Bölgedeki ${tur} ilanlarında tipik m² fiyatı yaklaşık ${FD_B(k.f)}.`:''}${uzun}`,veri:null};}
+  const m2f=F/A,fark=Math.round((m2f/k.fb-1)*100),etiket=FD_ETIKET(fark);
+  let band='',bandMetin='';
+  if(k.q1b){const alt=k.q1b*A,ust=Math.min(k.fb*A,F*0.98);
+    if(alt<ust*0.97){band=FD_M(alt)+'–'+FD_M(ust)+' M';bandMetin=` Bu verilere göre ${FD_M(alt)}–${FD_M(ust)} milyon TL bandında bir teklifle görüşmeye başlanabileceğini düşünüyoruz; satıcının esnekliği görüşmede netleşecek.`;}
+    else bandMetin=' Fiyat benzerlerinin alt bandına yakın; pazarlık payı sınırlı görünüyor.';}
+  const metin=`${etiket}. Bu evde m² yaklaşık ${FD_B(m2f)}${k.m2_esas?` (ilanda belirtilen ${k.m2_esas} m² kapalı alana göre)`:''}; yakın çevredeki benzer büyüklük ve yaştaki ${k.nb} ${tur==='villa'?'villada':'evde'} tipik fiyat yaklaşık ${FD_B(k.fb)}.${bandMetin}${uzun} Karşılaştırma, ilanların istenen fiyatlarına dayanır.`;
+  return {metin,veri:{etiket,fark,band,nb:k.nb,tipik:Math.round(k.fb),m2f:Math.round(m2f),m2:A,t:new Date().toISOString()}};}
 function cevreOzet(i){const c=cevreEt(i),k=endeksEt(i);const p=[];
   if(k&&k.f){const ilk=k.oran?Math.round((k.oran-1)*100):null;p.push((k.tip==='villa'?'çevredeki villaların m²\'si ':'çevre m² ')+binT(k.f)+(ilk!=null?(ilk===0?' · ilçe ortalamasında':' · ilçenin %'+Math.abs(ilk)+(ilk>0?' üstünde':' altında')):'')+(k.tip==='villa'?' ('+(k.r>=1000?k.r/1000+' km':k.r+' m')+', '+k.n+' villa)':k.r>200?' (400 m)':''));
     // fiyat yorumu yalnız EŞDEĞER ilanlarla (aynı tür, m² ±%30, aynı yaş grubu; en az 5 ilan) — 15.12.2026
-    const em2=(+i.fiyat&&+i.m2)?i.fiyat/i.m2:null;
-    if(em2&&k.fb){const f=Math.round((em2/k.fb-1)*100);p.push('benzer '+k.nb+' ilana göre '+(Math.abs(f)<5?'fiyatı ortalamada':'%'+Math.abs(f)+(f<0?' ucuz':' pahalı')));}
+    const m2e=k.m2_esas||(+i.m2),em2=(+i.fiyat&&m2e&&!k.m2_gecersiz)?i.fiyat/m2e:null;if(k.m2_gecersiz)p.push('m² belirsiz · fiyat yorumu yok');
+    if(em2&&k.fb){const f=Math.round((em2/k.fb-1)*100),F=fiyatDeg(i);p.push((k.m2_esas?'(ilandaki '+k.m2_esas+' m² kapalı alana göre) ':'')+'benzer '+k.nb+' ilana göre '+(f===0?'aynı':'%'+Math.abs(f)+(f<0?' ucuz':' pahalı'))+(F&&F.veri?' → '+F.veri.etiket.toLocaleLowerCase('tr')+(F.veri.band?' · band '+F.veri.band:''):''));}
     else if(em2)p.push(k.esdeger?'eşdeğer ilan az · fiyat yorumu yok':'fiyat yorumu için yeniden analiz et');}
   else if(k&&k.yok)p.push(k.yok);
   if(c&&c.hata)p.push('çevre: '+c.hata);
@@ -1374,10 +1419,24 @@ function cevreOzet(i){const c=cevreEt(i),k=endeksEt(i);const p=[];
 function konumSayac(){const m=new Map();S.tum.forEach(i=>{const k=konumu(i);if(!k)return;const a=k[0].toFixed(4)+','+k[1].toFixed(4);m.set(a,(m.get(a)||0)+1);});return m;}
 // Zeta Radar (ayrı Supabase projesi): yalnız özet döndüren konum endeksi
 const ZR_URL='https://lfpnkuldlirnljsrkkyf.supabase.co/rest/v1/rpc/',ZR_KEY='sb_publishable_LwnIYzskXmuq6BLNYI5ngw_JUk0TMgj';
-async function konumEndeks(L){const nok=L.filter(i=>konumu(i)).map(i=>({id:i.id,lat:konumu(i)[0],lng:konumu(i)[1],tip:mustakil(i)?'villa':'daire',m2:+i.m2||null,yas:String((i.detaylar||{})['Bina Yaşı']||'')}));const out={};
+// İlandaki m² beyanı sistemdeki m²'yle uyuşmuyor mu? (Edge Function'daki m2Beyan ile aynı mantık) — 15.12.2026
+function m2Beyan(i){const A=+i.m2;if(!A)return null;const metin=(i.baslik||'')+'\n'+(i.aciklama||''),bas=String(i.baslik||'');
+  const re=/(\d{1,2}[.]\d{3}|\d{2,4})(?:[.,]\d+)?\s*(?:m2|m²|m ²|metrekare|mt2|metre kare)/gi;let m;
+  const ARSA=/(^|[^a-zçğıöşü])(arsa|bahçe|bahce|parsel|tarla)/,KUL=/(^|[^a-zçğıöşü])(kullanım|kullanim|net|brüt|brut|kapalı|kapali|iç alan|yaşam alan|yasam alan|inşaat alan)/;
+  while((m=re.exec(metin))){const x=+m[1].replace('.','');if(x<40||x>5000)continue;
+    const sonra=metin.slice(m.index+m[0].length,m.index+m[0].length+22).toLocaleLowerCase('tr').split(/[,;.\n]/)[0],once=metin.slice(Math.max(0,m.index-18),m.index).toLocaleLowerCase('tr').split(/[,;.\n]/).pop()||'';
+    const et=ARSA.test(sonra)&&!KUL.test(sonra)?'arsa':KUL.test(sonra)?'kul':ARSA.test(once)?'arsa':KUL.test(once)?'kul':'';const fark=Math.abs(x-A)/A;
+    if(et==='arsa'){if(fark<0.03)return {x,tur:'arsa'};continue;}
+    if(/(^|[^a-zçğıöşü])net/.test(sonra+' '+once)){if(x>A*1.05||x<A*0.6)return {x,tur:'net'};continue;}
+    if((et==='kul'||m.index<bas.length)&&fark>0.15)return {x,tur:'kul'};}
+  return null;}
+async function konumEndeks(L){const ek={};
+  const nok=L.filter(i=>konumu(i)).map(i=>{const b=m2Beyan(i);let m2=+i.m2||null;
+    if(b&&b.tur==='kul'){m2=b.x;ek[i.id]={m2_esas:b.x,m2_kayit:+i.m2};}else if(b){m2=null;ek[i.id]={m2_gecersiz:true};}
+    return {id:i.id,lat:konumu(i)[0],lng:konumu(i)[1],tip:mustakil(i)?'villa':'daire',m2,yas:String((i.detaylar||{})['Bina Yaşı']||'')};});const out={};
   for(let k=0;k<nok.length;k+=100){const r=await fetch(ZR_URL+'zr_konum_endeks',{method:'POST',headers:{apikey:ZR_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_noktalar:nok.slice(k,k+100)})});
     const t=await r.text();if(!r.ok)throw new Error('Zeta Radar: '+(()=>{try{return JSON.parse(t).message}catch(e){return r.status}})()+' (zr_82_konum_endeks.sql çalıştırıldı mı?)');
-    JSON.parse(t).forEach(x=>{out[x.id]=x;});}
+    JSON.parse(t).forEach(x=>{out[x.id]=Object.assign(x,ek[x.id]||{});});}
   return out;}
 async function cevreAnaliz(L){const say=konumSayac();const kon=L.filter(i=>konumu(i)),yok=L.length-kon.length;
   katmanAc('Konum analizi',`<div style="padding:16px;max-width:620px;margin:0 auto;line-height:1.5">

@@ -1212,9 +1212,16 @@ function sunumAc(i,t,anah,mod){
   const S=sunumS(i,anah),G=sunumGecerli(i,t),ad=String(t.musteri||'Müşteri').split(/\s+/)[0];
   const durumYaz=x=>{const Y=sunumS(i,x);return Y.yayin?' ✓':Y.taslak?' · taslak':'';};
   const sekme=(a,y)=>`<button class="cip${anah===a?' on':''}" data-suntab="${a}" style="${anah===a?'background:var(--ana);color:#fff;border-color:var(--ana)':''}">${y}${durumYaz(a)}</button>`;
-  const revize=mod==='revize'&&S.yayin;
+  const revize=mod==='revize'&&S.yayin, elle=mod==='elle';
   let govde='';
-  if(revize){govde=`<div class="blok" style="border:2px solid var(--ana);border-radius:10px;padding:10px 12px"><b>✏️ Linkteki metni revize ediyorsun</b> <span class="alt">— kaydedince ${esc(ad)}'in linkinde hemen güncellenir; eski hali önceki sürümlere gider.</span>
+  if(elle){const FD=(i.detaylar||{}).FiyatDeg||{},Y=fiyatDeg(i),fm=FD.metin||(Y?Y.metin:'');
+    govde=`<div class="blok" style="border:2px solid var(--ana);border-radius:10px;padding:10px 12px"><b>✏️ Kendin yaz</b> <span class="alt">— yapay zekâ kullanılmaz. Boş bıraktığın bölümler linkte görünmez.${S.taslak?' Kaydedince mevcut taslak önceki sürümlere gider.':''}</span>
+      ${sunForm({})}
+      <label class="alan">Fiyat değerlendirmesi <span class="alt">(formülün hazırladığı metin; rakamlara dokunmadan düzenleyebilir ya da tamamen kendin yazabilirsin)</span><textarea id="fdM" rows="5">${esc(fm)}</textarea></label>
+      ${Y&&Y.veri?`<div class="alt">Formül: <b>${esc(Y.veri.etiket)}</b> · benzer ${Y.veri.nb} ilan · tipik ${FD_B(Y.veri.tipik)}/m² · bu ev ${FD_B(Y.veri.m2f)}/m²${Y.veri.band?' · band '+esc(Y.veri.band):''}</div>`:(Y?'':'<div class="alt">Konum analizi verisi yok; fiyat metnini kendin yazabilirsin.</div>')}
+      <label class="alt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="elFiyat" ${fm?'checked':''}> Fiyat değerlendirmesi de linkte görünsün (onaylayınca)</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="elOnay">✓ Onayla — linke gönder</button><button class="kucuk" id="elTaslak">Taslak olarak kaydet</button><button class="kucuk" id="snVazgec">Vazgeç</button></div></div>`;}
+  else if(revize){govde=`<div class="blok" style="border:2px solid var(--ana);border-radius:10px;padding:10px 12px"><b>✏️ Linkteki metni revize ediyorsun</b> <span class="alt">— kaydedince ${esc(ad)}'in linkinde hemen güncellenir; eski hali önceki sürümlere gider.</span>
       ${sunForm(S.yayin)}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="kucuk ana" id="snRevKaydet">Kaydet — linkte güncellensin</button><button class="kucuk" id="snVazgec">Vazgeç</button></div></div>`;}
   else{
     if(S.taslak)govde+=`<div class="blok" style="border:2px solid #e2b35c;border-radius:10px;padding:10px 12px"><b style="color:#9a4b12">Taslak — müşteri görmüyor</b>${sunMeta(S.taslak)}${sunForm(S.taslak)}
@@ -1230,8 +1237,9 @@ function sunumAc(i,t,anah,mod){
     ${linkDurumBar(i,t)}
     <div class="alt" style="margin:4px 0 10px">${esc(ad)}'in linkinde şu an: <b>${G?(G===sunumS(i,'g').yayin?'onaylı genel metin':'onaylı özel metin'):'ilanın kendi açıklaması'}</b>${anah==='g'?' · Genel metin, özel metni olmayan her müşteride kullanılır.':' · Özel metin yalnız '+esc(ad)+'\'in linkinde görünür ve genel metnin önüne geçer.'}</div>
     ${govde}
-    ${revize?'':fdBolum(i)}
-    ${revize?'':`<label class="alan" style="margin-top:14px">Bu ilan için araştırdıklarımız <span class="alt">(yalnız siz görürsünüz · yapay zekâ doğrulanmış bilgi sayar · ör. okula 300 m, aidat 2.500 TL, havuz site ortak)</span><textarea id="snA" rows="3">${esc(S.arastirma||'')}</textarea></label><button class="kucuk" id="snANot">Notu kaydet</button>
+    ${revize||elle?'':`<div style="margin-top:12px"><button class="btn" id="snElle" style="background:#fff;color:var(--ana);border:2px solid var(--ana)">✏️ Kendin yaz</button> <span class="alt">yapay zekâ olmadan metni ve fiyat değerlendirmesini kendin yaz</span></div>`}
+    ${revize||elle?'':fdBolum(i)}
+    ${revize||elle?'':`<label class="alan" style="margin-top:14px">Bu ilan için araştırdıklarımız <span class="alt">(yalnız siz görürsünüz · yapay zekâ doğrulanmış bilgi sayar · ör. okula 300 m, aidat 2.500 TL, havuz site ortak)</span><textarea id="snA" rows="3">${esc(S.arastirma||'')}</textarea></label><button class="kucuk" id="snANot">Notu kaydet</button>
     <details class="blok" style="margin:14px 0"${S.yayin||S.taslak?'':' open'}><summary><b>✍ Yapay zekâ ile ${S.yayin||S.taslak?'yeni taslak ':''}yaz</b></summary>
       <p class="alt">Tüm fotoğraflar (en çok 40), ilan bilgileri, konum analizi, piyasa verisi, ilan açıklaması${anah==='g'?'':', '+esc(ad)+'\'in kriterleri'} ve araştırma notunuz okunur; listedeki diğer evlerin metinleri de verilir ki aynı kalıp tekrarlanmasın. Yeni metin <b>taslak</b> olarak gelir; linkteki metin siz onaylayana kadar değişmez.</p>
       <label class="alan">Model<select id="snModel"><option value="sonnet">Sonnet 5.5 — önerilen (~5–12 cent / ilan)</option><option value="haiku">Haiku 5.5 — ucuz, daha sade dil (~1 cent)</option></select></label>
@@ -1254,7 +1262,19 @@ function sunumAc(i,t,anah,mod){
   on('#snRevKaydet',()=>{const d=oku(S.yayin);if(!d.metin)return alert('Metin boş.');sunGecmis(S,S.yayin,'revize edildi (eski hali)');
     S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});kay('Linkteki metin güncellendi');});
   on('#snKaldir',()=>{if(!confirm('Metin müşteri linkinden kaldırılsın mı? (önceki sürümlere taşınır; linkte '+(anah==='g'?'ilan açıklaması':'varsa genel metin, yoksa ilan açıklaması')+' görünür)'))return;sunGecmis(S,S.yayin,'linkten kaldırıldı');S.yayin=null;kay('Linkten kaldırıldı');});
-  fdOlaylar(i,()=>sunumAc(i,t,anah));
+  if(!elle)fdOlaylar(i,()=>sunumAc(i,t,anah));
+  on('#snElle',()=>sunumAc(i,t,anah,'elle'));
+  const elleKaydet=async onay=>{const d=oku({});if(!d.metin&&!$('#fdM').value.trim())return alert('Metin ya da fiyat değerlendirmesi yaz.');
+    Object.assign(d,{yazan:AY.kim,t:new Date().toISOString()});
+    if(d.metin){if(onay){if(S.yayin)sunGecmis(S,S.yayin,'yerine yenisi onaylandı');if(S.taslak)sunGecmis(S,S.taslak,'yerine elle yazılan geldi');S.yayin=Object.assign(d,{durum:'onayli',onaylayan:AY.kim,onay_t:new Date().toISOString()});S.taslak=null;}
+      else{if(S.taslak)sunGecmis(S,S.taslak,'yerine elle yazılan geldi');S.taslak=Object.assign(d,{durum:'taslak'});}}
+    try{if(d.metin)await sunumYazKaydet(i,anah,S);
+      const fm=$('#fdM').value.trim(),D=(i.detaylar||{}).FiyatDeg||{},Y=fiyatDeg(i);
+      if(fm){const v=Object.assign({},D,{metin:fm,oto:D.oto||(Y&&Y.metin)||'',veri:(Y&&Y.veri)||D.veri||null,t:new Date().toISOString(),kim:AY.kim,onayli:onay?$('#elFiyat').checked:!!D.onayli},onay&&$('#elFiyat').checked?{onay_t:new Date().toISOString()}:{});
+        await rpc('ilan_detay_kaydet',{p_anahtar:AY.k,p_id:i.id,p_ek:{FiyatDeg:v}});i.detaylar=Object.assign({},i.detaylar||{},{FiyatDeg:v});}
+      toast(onay?'Onaylandı — linkte görünür':'Taslak kaydedildi');try{ciz();}catch(e){}sunumAc(i,t,anah);}
+    catch(e){alert('Kaydedilemedi: '+e.message);}};
+  on('#elOnay',()=>elleKaydet(true));on('#elTaslak',()=>elleKaydet(false));
   if($('#ldKaldir'))$('#ldKaldir').onclick=async()=>{if(!confirm('Bu ilanın '+String(t.musteri||'müşteri').split(/\s+/)[0]+' linkindeki sunum metni ve fiyat değerlendirmesi kaldırılsın mı? (Silinmez; önceki sürümlere taşınır, istersen geri alırsın.)'))return;
     try{await linktenKaldir(i,t);toast('Linkten kaldırıldı — linkte ilanın kendi açıklaması görünür');try{ciz();}catch(e){}sunumAc(i,t,anah);}catch(e){alert('Kaldırılamadı: '+e.message);}};
   on('#snANot',()=>{S.arastirma=$('#snA').value.trim();kay('Not kaydedildi');});

@@ -169,7 +169,8 @@ function haritaCiz(L){const el=$('#harita');if(!el||!window.L)return;
   if(pts.length===1)HARITA.setView(pts[0],16);else HARITA.fitBounds(pts,{padding:[30,30],maxZoom:17});}
 function ciz(){
   const L=V.ilanlar||[];
-  const ad=String(V.musteri||'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü\s]/g,' ').trim().split(/\s+/)[0]||'',AD=ad?ad.charAt(0).toLocaleUpperCase('tr-TR')+ad.slice(1).toLocaleLowerCase('tr-TR'):'';
+  // 16.12.2026: ad soyad (her kelimenin ilk harfi büyük)
+  const AD=String(V.musteri||'').replace(/[^A-Za-zÇĞİÖŞÜçğıöşü\s.]/g,' ').trim().split(/\s+/).filter(Boolean).map(w=>w.charAt(0).toLocaleUpperCase('tr-TR')+w.slice(1).toLocaleLowerCase('tr-TR')).join(' ');
   $('#bas').textContent=(AD?'Merhaba '+AD+', ':'')+'sizin için seçtiğimiz '+L.length+' ev';
   $('#altbas').textContent='Her evi inceleyip beğendiklerinizi işaretleyin, isterseniz not bırakın. Seçimleriniz otomatik kaydedilir.'+(V.danisman?' · Hazırlayan: '+V.danisman:'');
   if(!L.length){$('#ana').innerHTML='<div class="durum">Bu listede ilan yok.</div>';return;}
